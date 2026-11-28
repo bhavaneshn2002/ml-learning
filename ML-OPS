@@ -5112,3 +5112,1141 @@ Topics to cover:
 **Learning Journey:** Day 10 – XGBoost
 
 **Focus:** Understanding Extreme Gradient Boosting, Objective Functions, L1 and L2 Regularization, Gradients, Hessians, Split Gain, Hyperparameters, Feature Importance, and practical implementation using Python.
+
+
+# Day 11 – LightGBM (Light Gradient Boosting Machine)
+
+## 1. What is LightGBM?
+
+LightGBM stands for Light Gradient Boosting Machine.
+
+It is a high-performance Gradient Boosting framework developed by Microsoft.
+
+LightGBM is based on Decision Tree algorithms and is primarily used for classification and regression problems.
+
+It is designed to train Gradient Boosting models efficiently, especially on large and high-dimensional datasets.
+
+**Examples:**
+- Fraud Detection.
+- Credit Risk Prediction.
+- Customer Churn Prediction.
+- Sales Forecasting.
+- House Price Prediction.
+- Medical Diagnosis.
+- Recommendation Systems.
+- Customer Behavior Prediction.
+
+**Important Points:**
+
+- LightGBM is based on Gradient Boosting.
+- It uses histogram-based learning.
+- It generally grows trees leaf-wise.
+- It supports parallel and GPU training.
+- It supports categorical features.
+- It provides efficient memory usage.
+- It supports classification, regression, and ranking tasks.
+
+## 2. Why Do We Need LightGBM?
+
+Traditional Gradient Boosting algorithms can become computationally expensive when working with large datasets.
+
+XGBoost improves the Gradient Boosting framework through regularization and optimized tree construction.
+
+LightGBM introduces additional techniques to improve training speed and memory efficiency.
+
+**Main Improvements:**
+
+1. Histogram-based learning.
+2. Leaf-wise tree growth.
+3. Gradient-Based One-Side Sampling (GOSS).
+4. Exclusive Feature Bundling (EFB).
+5. Efficient handling of categorical features.
+6. Parallel and GPU training support.
+
+**Main Idea:**
+
+LightGBM attempts to build accurate Gradient Boosting models while reducing computational cost and training time.
+
+## 3. How Does LightGBM Work?
+
+LightGBM builds multiple Decision Trees sequentially.
+
+Each new tree improves the existing model by learning patterns that previous trees have not captured.
+
+**Step-by-step process:**
+
+1. Load and prepare the dataset.
+2. Identify input features and target variable.
+3. Initialize the model with an initial prediction.
+4. Calculate prediction errors using a loss function.
+5. Calculate gradients and Hessians.
+6. Use histogram-based learning to identify potential splits.
+7. Select an appropriate leaf for splitting.
+8. Grow the tree using a leaf-wise strategy.
+9. Update the ensemble predictions.
+10. Repeat the process for multiple boosting rounds.
+11. Generate final predictions.
+12. Evaluate the model using appropriate metrics.
+
+## 4. Understanding Histogram-Based Learning
+
+Histogram-based learning is one of the important optimization techniques used by LightGBM.
+
+Traditional tree algorithms may evaluate many possible split points for continuous features.
+
+LightGBM reduces this computational cost by grouping continuous feature values into discrete bins.
+
+Instead of evaluating every individual value, it evaluates candidate splits between bins.
+
+**Example:**
+
+Consider a feature called Age.
+
+Original Values:
+
+| Customer | Age |
+|---|---:|
+| A | 21 |
+| B | 25 |
+| C | 28 |
+| D | 35 |
+| E | 42 |
+| F | 50 |
+| G | 55 |
+
+After grouping values into bins:
+
+| Bin | Age Range |
+|---|---|
+| Bin 1 | 20–29 |
+| Bin 2 | 30–39 |
+| Bin 3 | 40–49 |
+| Bin 4 | 50–59 |
+
+Instead of evaluating every possible split point, LightGBM evaluates a smaller number of bin boundaries.
+
+**Advantages:**
+
+- Reduces computational cost.
+- Improves training speed.
+- Reduces memory usage.
+- Makes split finding more efficient.
+
+**Important Parameter:**
+
+`max_bin`
+
+It controls the maximum number of bins used to discretize feature values.
+
+## 5. Understanding Tree Growth Strategies
+
+Tree growth strategy determines how a Decision Tree is constructed.
+
+Two important strategies are:
+
+1. Level-wise growth.
+2. Leaf-wise growth.
+
+### A. Level-Wise Growth
+
+Level-wise growth expands all nodes at the same depth before moving to the next level.
+
+This approach is commonly associated with traditional tree-building strategies.
+
+**Working Process:**
+
+1. Start with the root node.
+2. Split the root node.
+3. Expand eligible nodes at the next level.
+4. Continue expanding nodes level by level.
+
+**Advantages:**
+
+- Produces relatively balanced trees.
+- Easier to control tree depth.
+- Can provide predictable model complexity.
+
+### B. Leaf-Wise Growth
+
+LightGBM generally uses leaf-wise growth.
+
+Instead of splitting every node at the same depth, it selects the leaf that provides the largest reduction in the objective function.
+
+**Working Process:**
+
+1. Start with the root node.
+2. Evaluate possible splits.
+3. Calculate the gain of each possible split.
+4. Select the leaf with the highest gain.
+5. Split that leaf.
+6. Repeat until a stopping condition is reached.
+
+**Advantages:**
+
+- Can reduce training loss quickly.
+- Can achieve good predictive performance.
+- Can be efficient when working with large datasets.
+
+**Limitation:**
+
+Leaf-wise growth can create deep and unbalanced trees, which may increase overfitting risk.
+
+### Level-Wise vs Leaf-Wise
+
+| Feature | Level-Wise | Leaf-Wise |
+|---|---|---|
+| Growth Strategy | Level by level | Best leaf first |
+| Split Selection | Eligible nodes at current depth | Leaf with highest gain |
+| Tree Structure | Often balanced | Can be unbalanced |
+| Training Loss | May decrease more gradually | Can decrease faster |
+| Overfitting Risk | Easier to control with depth | Can overfit without constraints |
+| Common Association | XGBoost's depth-wise strategy | LightGBM's default tree growth |
+
+## 6. What is Gradient-Based One-Side Sampling (GOSS)?
+
+GOSS stands for Gradient-Based One-Side Sampling.
+
+It is an optimization technique used by LightGBM to reduce the number of training observations used during split finding.
+
+GOSS focuses on observations with larger gradients because they generally represent observations with larger current prediction errors or greater learning importance.
+
+It retains observations with large gradient magnitudes and samples a portion of observations with smaller gradients.
+
+**Working Process:**
+
+1. Calculate the gradients of training observations.
+2. Sort observations by the absolute values of their gradients.
+3. Keep the observations with the largest gradient magnitudes.
+4. Randomly sample a portion of observations with smaller gradients.
+5. Apply an appropriate weighting correction to the sampled observations.
+6. Use the resulting data to evaluate tree splits.
+
+**Important Parameters:**
+
+- `top_rate`: Fraction of observations retained with large gradients.
+- `other_rate`: Fraction of observations sampled from the remaining observations.
+
+**Advantages:**
+
+- Reduces the number of observations used for split finding.
+- Can improve training efficiency.
+- Preserves important high-gradient observations.
+
+## 7. What is Exclusive Feature Bundling (EFB)?
+
+EFB stands for Exclusive Feature Bundling.
+
+It is an optimization technique that combines mutually exclusive sparse features into a smaller number of bundled features.
+
+Two features are considered mutually exclusive when they rarely or never have nonzero values at the same time.
+
+**Example:**
+
+Consider a dataset containing two binary features.
+
+| Observation | Feature A | Feature B |
+|---|---:|---:|
+| 1 | 1 | 0 |
+| 2 | 0 | 1 |
+| 3 | 1 | 0 |
+| 4 | 0 | 1 |
+| 5 | 0 | 0 |
+
+Feature A and Feature B are mutually exclusive in this example because they are never simultaneously nonzero.
+
+LightGBM can bundle such features to reduce the effective number of features.
+
+**Advantages:**
+
+- Reduces feature dimensionality during tree construction.
+- Improves computational efficiency.
+- Helps handle high-dimensional sparse datasets.
+- Can reduce memory usage.
+
+## 8. Understanding the Objective Function
+
+Like other Gradient Boosting algorithms, LightGBM minimizes an objective function.
+
+The objective function combines:
+
+1. Training Loss.
+2. Regularization Term.
+
+Mathematical Formula:
+
+\[
+Obj=\sum_{i=1}^{n}l(y_i,\hat{y}_i)+\Omega(f)
+\]
+
+Where:
+
+- \(Obj\) = Objective function.
+- \(n\) = Number of training observations.
+- \(y_i\) = Actual target value.
+- \(\hat{y}_i\) = Predicted target value.
+- \(l\) = Loss function.
+- \(\Omega\) = Regularization term.
+- \(f\) = Model.
+
+### A. Training Loss
+
+Training Loss measures the difference between actual and predicted values.
+
+For regression using squared error:
+
+\[
+L=\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+\]
+
+### B. Regularization
+
+Regularization helps control model complexity.
+
+It can discourage unnecessary tree splits and excessive leaf weights.
+
+Important LightGBM parameters include:
+
+- `lambda_l1`: L1 regularization.
+- `lambda_l2`: L2 regularization.
+- `min_gain_to_split`: Minimum gain required for a split.
+- `min_data_in_leaf`: Minimum number of observations in a leaf.
+
+## 9. Understanding Gradients and Hessians
+
+LightGBM uses gradient and Hessian information to optimize tree construction.
+
+### A. Gradient
+
+Gradient represents the first derivative of the loss function.
+
+\[
+g_i=\frac{\partial l(y_i,\hat{y}_i)}{\partial \hat{y}_i}
+\]
+
+Where:
+
+- \(g_i\) = Gradient for observation i.
+- \(l\) = Loss function.
+- \(\hat{y}_i\) = Prediction.
+
+### B. Hessian
+
+Hessian represents the second derivative of the loss function.
+
+\[
+h_i=\frac{\partial^2 l(y_i,\hat{y}_i)}{\partial \hat{y}_i^2}
+\]
+
+Where:
+
+- \(h_i\) = Hessian for observation i.
+
+**Why Are They Important?**
+
+- Gradient indicates the direction of improvement.
+- Hessian provides information about curvature.
+- Both contribute to split evaluation.
+- Both help optimize the objective function.
+
+## 10. Important LightGBM Hyperparameters
+
+Hyperparameters control how the LightGBM model learns.
+
+| Parameter | Description |
+|---|---|
+| boosting_type | Specifies the boosting method |
+| objective | Specifies the learning objective |
+| n_estimators | Number of boosting rounds |
+| learning_rate | Controls the contribution of each tree |
+| num_leaves | Maximum number of leaves per tree |
+| max_depth | Maximum tree depth |
+| min_child_samples | Minimum number of observations in a leaf |
+| subsample | Fraction of observations used for training |
+| colsample_bytree | Fraction of features used per tree |
+| reg_alpha | L1 regularization |
+| reg_lambda | L2 regularization |
+| min_split_gain | Minimum gain required for a split |
+| max_bin | Maximum number of bins |
+| random_state | Controls reproducibility |
+
+### Understanding num_leaves
+
+`num_leaves` controls the maximum number of leaves in a tree.
+
+**Small num_leaves:**
+
+- Creates simpler trees.
+- Reduces model complexity.
+- May cause underfitting.
+
+**Large num_leaves:**
+
+- Allows more complex trees.
+- Can capture complex relationships.
+- May increase overfitting risk.
+
+### Understanding max_depth
+
+Controls the maximum depth of individual trees.
+
+**Small max_depth:**
+
+- Creates shallower trees.
+- Reduces model complexity.
+- Can help prevent overfitting.
+
+**Large max_depth:**
+
+- Allows deeper trees.
+- Captures more complex patterns.
+- May increase overfitting risk.
+
+### Understanding learning_rate
+
+Controls the contribution of each new tree.
+
+**Small Learning Rate:**
+
+- Each tree contributes less.
+- Often requires more estimators.
+- Can improve generalization when appropriately tuned.
+
+**Large Learning Rate:**
+
+- Each tree contributes more.
+- May converge faster.
+- Can increase overfitting risk.
+
+### Understanding n_estimators
+
+Determines the number of boosting rounds.
+
+A higher number of estimators can improve model performance but may increase training time and overfitting risk.
+
+### Understanding min_child_samples
+
+Controls the minimum number of observations required in a leaf.
+
+Increasing this value can make the model more conservative and reduce overfitting.
+
+## 11. Types of Boosting in LightGBM
+
+LightGBM supports different boosting approaches.
+
+| Boosting Type | Description |
+|---|---|
+| gbdt | Traditional Gradient Boosting Decision Tree |
+| dart | Dropouts meet Multiple Additive Regression Trees |
+| rf | Random Forest-style training |
+
+### A. GBDT
+
+GBDT stands for Gradient Boosting Decision Tree.
+
+It builds trees sequentially, with each new tree improving the previous ensemble.
+
+### B. DART
+
+DART stands for Dropouts meet Multiple Additive Regression Trees.
+
+It introduces a dropout-inspired technique in which some existing trees are temporarily dropped during training.
+
+This can help reduce over-reliance on particular trees.
+
+### C. Random Forest Mode
+
+LightGBM also supports a Random Forest-style boosting mode.
+
+It uses sampling and feature selection to construct trees with a Random Forest-like approach.
+
+## 12. Handling Categorical Features in LightGBM
+
+Categorical features represent groups or categories rather than continuous numerical measurements.
+
+**Examples:**
+
+- Gender.
+- City.
+- Product Category.
+- Payment Method.
+- Customer Type.
+
+LightGBM supports categorical feature handling through its Dataset and training interfaces.
+
+In the Scikit-learn API, categorical columns can be represented using Pandas categorical data types when categorical support is enabled.
+
+**Example:**
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "City": ["Paris", "London", "Berlin", "Paris"],
+    "Age": [25, 30, 35, 40]
+})
+
+df["City"] = df["City"].astype("category")
+
+print(df.dtypes)
+```
+
+**Important Points:**
+
+- Identify categorical columns correctly.
+- Convert appropriate columns to categorical types.
+- Avoid treating category codes as continuous numerical measurements without considering their meaning.
+- Ensure training and inference use consistent category definitions.
+
+## 13. Feature Scaling in LightGBM
+
+Tree-based LightGBM generally does not require feature scaling.
+
+It uses feature thresholds to split observations rather than relying on distance calculations.
+
+**Important Points:**
+
+- StandardScaler is generally unnecessary.
+- MinMaxScaler is generally unnecessary.
+- Missing-value handling should still be considered.
+- Categorical features require appropriate representation.
+- Feature preprocessing depends on the complete modeling pipeline.
+
+## 14. LightGBM vs XGBoost vs CatBoost
+
+| Feature | LightGBM | XGBoost | CatBoost |
+|---|---|---|---|
+| Algorithm | Gradient Boosting | Gradient Boosting | Gradient Boosting |
+| Tree Growth | Leaf-wise | Usually depth-wise by default | Symmetric trees by default |
+| Main Optimization | Histogram, GOSS, EFB | Regularization and optimized tree construction | Ordered boosting and categorical processing |
+| Categorical Features | Supported | Supported through appropriate configurations | Strong native categorical handling |
+| Training Speed | Often very fast | Fast | Can be slower in some settings |
+| Memory Usage | Often efficient | Depends on configuration | Depends on configuration |
+| Overfitting Control | Tree and regularization parameters | L1/L2 and tree parameters | Ordered boosting and regularization |
+| Common Use | Large tabular datasets | General tabular ML | Datasets with many categorical features |
+
+**Important:**
+
+No algorithm is guaranteed to perform best on every dataset. Always compare models using appropriate validation and test procedures.
+
+## 15. Evaluation Metrics
+
+### For Classification
+
+| Metric | Purpose |
+|---|---|
+| Accuracy | Percentage of correct predictions |
+| Precision | Correct positive predictions among predicted positives |
+| Recall | Correct positive predictions among actual positives |
+| F1-Score | Harmonic mean of precision and recall |
+| Confusion Matrix | Summarizes classification results |
+| ROC-AUC | Measures the ability to distinguish between classes |
+| Log Loss | Evaluates probability prediction quality |
+
+### For Regression
+
+| Metric | Purpose |
+|---|---|
+| MAE | Average absolute prediction error |
+| MSE | Average squared prediction error |
+| RMSE | Square root of MSE |
+| R² Score | Measures explained variance |
+
+## 16. Advantages of LightGBM
+
+- High training efficiency.
+- Effective on large structured datasets.
+- Histogram-based split finding.
+- Leaf-wise tree growth.
+- Supports categorical features.
+- Efficient memory usage.
+- Supports parallel processing.
+- Supports GPU training.
+- Provides feature importance.
+- Supports classification, regression, and ranking.
+
+## 17. Limitations of LightGBM
+
+- Leaf-wise growth can cause overfitting.
+- Hyperparameter tuning can be challenging.
+- Small datasets may not always benefit from LightGBM.
+- Categorical feature preparation requires care.
+- Model interpretation can be difficult.
+- Performance depends on data quality and parameter selection.
+- Very large num_leaves values can produce complex trees.
+
+## 18. Practical Implementation Using Python
+
+**Libraries:**
+
+- NumPy – Numerical operations.
+- Pandas – Data manipulation.
+- Matplotlib – Data visualization.
+- Seaborn – Statistical visualization.
+- Scikit-learn – Machine Learning utilities.
+- LightGBM – Gradient Boosting implementation.
+
+### Install LightGBM
+
+Run the following command in your terminal:
+
+```bash
+pip install lightgbm numpy pandas scikit-learn matplotlib seaborn
+```
+
+### Example: LightGBM Classification Using Scikit-learn API
+
+**Objective:**
+
+Predict whether a breast tumor is malignant or benign using the Breast Cancer Wisconsin dataset.
+
+### Complete Python Code
+
+```python
+import numpy as np
+import pandas as pd
+
+from lightgbm import LGBMClassifier
+
+from sklearn.datasets import load_breast_cancer
+
+from sklearn.model_selection import train_test_split
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    confusion_matrix,
+    classification_report
+)
+
+# --------------------------------------------------
+# 1. Load Dataset
+# --------------------------------------------------
+
+data = load_breast_cancer()
+
+X = pd.DataFrame(
+    data.data,
+    columns=data.feature_names
+)
+
+y = data.target
+
+print("Dataset Shape:", X.shape)
+
+print("\nTarget Classes:")
+print(data.target_names)
+
+# --------------------------------------------------
+# 2. Split Dataset
+# --------------------------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining Data:", X_train.shape)
+print("Testing Data:", X_test.shape)
+
+# --------------------------------------------------
+# 3. Create LightGBM Model
+# --------------------------------------------------
+
+model = LGBMClassifier(
+    boosting_type="gbdt",
+    objective="binary",
+    n_estimators=100,
+    learning_rate=0.05,
+    num_leaves=15,
+    max_depth=-1,
+    min_child_samples=20,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    reg_alpha=0.0,
+    reg_lambda=1.0,
+    random_state=42,
+    verbosity=-1,
+    n_jobs=-1
+)
+
+# --------------------------------------------------
+# 4. Train Model
+# --------------------------------------------------
+
+model.fit(X_train, y_train)
+
+print("\nModel Training Completed!")
+
+# --------------------------------------------------
+# 5. Make Predictions
+# --------------------------------------------------
+
+y_pred = model.predict(X_test)
+
+y_prob = model.predict_proba(X_test)[:, 1]
+
+# --------------------------------------------------
+# 6. Evaluate Model
+# --------------------------------------------------
+
+accuracy = accuracy_score(y_test, y_pred)
+
+precision = precision_score(y_test, y_pred)
+
+recall = recall_score(y_test, y_pred)
+
+f1 = f1_score(y_test, y_pred)
+
+roc_auc = roc_auc_score(y_test, y_prob)
+
+print("\nModel Performance")
+
+print("Accuracy:", accuracy)
+
+print("Precision:", precision)
+
+print("Recall:", recall)
+
+print("F1 Score:", f1)
+
+print("ROC-AUC:", roc_auc)
+
+# --------------------------------------------------
+# 7. Confusion Matrix
+# --------------------------------------------------
+
+print("\nConfusion Matrix:")
+
+print(confusion_matrix(y_test, y_pred))
+
+# --------------------------------------------------
+# 8. Classification Report
+# --------------------------------------------------
+
+print("\nClassification Report:")
+
+print(
+    classification_report(
+        y_test,
+        y_pred,
+        target_names=data.target_names
+    )
+)
+```
+
+**Note:**
+
+The dataset is available directly through Scikit-learn.
+
+The model uses `objective="binary"` because this is a binary classification problem.
+
+The positive class is encoded as 1, which represents benign tumors in this dataset. Always verify class encoding before interpreting evaluation metrics.
+
+## 19. Visualizing Feature Importance
+
+Feature Importance helps identify which features contribute to the trained model.
+
+LightGBM provides different importance measurements.
+
+Common types include:
+
+- Split: Number of times a feature is used in tree splits.
+- Gain: Total improvement in the objective from splits using a feature.
+
+### Python Implementation
+
+```python
+import matplotlib.pyplot as plt
+
+# Get feature importance
+
+importance = pd.DataFrame({
+    "Feature": X.columns,
+    "Importance": model.feature_importances_
+})
+
+# Sort by importance
+
+importance = importance.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+# Display top 10 features
+
+print(importance.head(10))
+
+# Visualize
+
+plt.figure(figsize=(10, 6))
+
+plt.barh(
+    importance["Feature"].head(10)[::-1],
+    importance["Importance"].head(10)[::-1]
+)
+
+plt.title("LightGBM Feature Importance")
+
+plt.xlabel("Split Importance")
+
+plt.ylabel("Features")
+
+plt.tight_layout()
+
+plt.show()
+```
+
+**What to Observe:**
+
+- Which features have the highest importance?
+- Which features are used most frequently in tree splits?
+- Are there features with very low importance?
+- Do the important features make sense for the prediction task?
+
+**Important:**
+
+The default feature importance in the Scikit-learn API generally represents split importance. Gain importance can also be inspected using the underlying Booster API.
+
+Feature importance does not establish a causal relationship.
+
+## 20. Hyperparameter Tuning Using GridSearchCV
+
+Hyperparameter tuning helps identify suitable model parameters.
+
+We can use GridSearchCV to test multiple combinations using cross-validation.
+
+### Example: LightGBM Hyperparameter Tuning
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+from lightgbm import LGBMClassifier
+
+# --------------------------------------------------
+# 1. Create Base Model
+# --------------------------------------------------
+
+lgbm_model = LGBMClassifier(
+    objective="binary",
+    random_state=42,
+    verbosity=-1,
+    n_jobs=1
+)
+
+# --------------------------------------------------
+# 2. Define Parameter Grid
+# --------------------------------------------------
+
+param_grid = {
+    "n_estimators": [100, 200],
+    "learning_rate": [0.01, 0.1],
+    "num_leaves": [7, 15, 31],
+    "max_depth": [-1, 5, 10],
+    "min_child_samples": [10, 20]
+}
+
+# --------------------------------------------------
+# 3. Create GridSearchCV
+# --------------------------------------------------
+
+grid_search = GridSearchCV(
+    estimator=lgbm_model,
+    param_grid=param_grid,
+    scoring="f1",
+    cv=5,
+    n_jobs=-1,
+    verbose=1
+)
+
+# --------------------------------------------------
+# 4. Train and Search
+# --------------------------------------------------
+
+grid_search.fit(
+    X_train,
+    y_train
+)
+
+# --------------------------------------------------
+# 5. Display Best Parameters
+# --------------------------------------------------
+
+print("\nBest Parameters:")
+
+print(grid_search.best_params_)
+
+print("\nBest Cross-Validation F1 Score:")
+
+print(grid_search.best_score_)
+
+# --------------------------------------------------
+# 6. Evaluate Best Model
+# --------------------------------------------------
+
+best_model = grid_search.best_estimator_
+
+y_pred = best_model.predict(X_test)
+
+print("\nTest F1 Score:")
+
+print(f1_score(y_test, y_pred))
+```
+
+**Important Points:**
+
+- GridSearchCV evaluates parameter combinations.
+- Cross-validation uses the training data.
+- The test set should not be used during hyperparameter selection.
+- F1 score is useful when precision and recall both matter.
+- Large parameter grids can require considerable training time.
+
+## 21. Comparing XGBoost and LightGBM
+
+We can compare both algorithms using the same dataset and train-test split.
+
+### Complete Python Code
+
+```python
+import pandas as pd
+
+from xgboost import XGBClassifier
+
+from lightgbm import LGBMClassifier
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score
+)
+
+# --------------------------------------------------
+# 1. Create Models
+# --------------------------------------------------
+
+models = {
+    "XGBoost": XGBClassifier(
+        n_estimators=100,
+        learning_rate=0.05,
+        max_depth=3,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        objective="binary:logistic",
+        eval_metric="logloss",
+        tree_method="hist",
+        random_state=42,
+        n_jobs=-1
+    ),
+
+    "LightGBM": LGBMClassifier(
+        n_estimators=100,
+        learning_rate=0.05,
+        num_leaves=15,
+        max_depth=-1,
+        objective="binary",
+        random_state=42,
+        verbosity=-1,
+        n_jobs=-1
+    )
+}
+
+# --------------------------------------------------
+# 2. Train and Evaluate
+# --------------------------------------------------
+
+results = []
+
+for name, model in models.items():
+
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    results.append({
+        "Model": name,
+        "Accuracy": accuracy_score(y_test, y_pred),
+        "Precision": precision_score(y_test, y_pred),
+        "Recall": recall_score(y_test, y_pred),
+        "F1 Score": f1_score(y_test, y_pred),
+        "ROC-AUC": roc_auc_score(y_test, y_prob)
+    })
+
+# --------------------------------------------------
+# 3. Display Results
+# --------------------------------------------------
+
+results_df = pd.DataFrame(results)
+
+print("\nModel Comparison:")
+
+print(results_df.round(4).to_string(index=False))
+```
+
+**What to Observe:**
+
+- Which model has higher accuracy?
+- Which model has higher recall?
+- Which model has the best F1 score?
+- Which model trains faster?
+- Does the same model perform best across all metrics?
+
+**Important:**
+
+This is a basic comparison using one train-test split. For reliable model selection, use cross-validation and consistent tuning procedures.
+
+## 22. Practical Exercises
+
+Complete the following exercises to strengthen your understanding.
+
+**Exercise 1:**
+
+Install LightGBM and verify its version.
+
+**Exercise 2:**
+
+Load the Breast Cancer dataset and display the first five rows.
+
+**Exercise 3:**
+
+Split the dataset into training and testing sets.
+
+**Exercise 4:**
+
+Train a LightGBM classifier using 50 estimators.
+
+**Exercise 5:**
+
+Train another model using 200 estimators and compare the results.
+
+**Exercise 6:**
+
+Compare learning rates of 0.01, 0.05, and 0.1.
+
+**Exercise 7:**
+
+Change num_leaves to 7, 15, and 31.
+
+**Exercise 8:**
+
+Experiment with different max_depth values.
+
+**Exercise 9:**
+
+Generate a feature importance plot.
+
+**Exercise 10:**
+
+Perform hyperparameter tuning using GridSearchCV.
+
+**Exercise 11:**
+
+Compare XGBoost and LightGBM using the same dataset.
+
+**Exercise 12:**
+
+Write a conclusion explaining which model performed best and why.
+
+## 23. Interview Questions
+
+1. What is LightGBM?
+2. What is the full form of LightGBM?
+3. Who developed LightGBM?
+4. Is LightGBM a supervised or unsupervised learning algorithm?
+5. What is the difference between LightGBM and XGBoost?
+6. What is histogram-based learning?
+7. Why does LightGBM use histogram-based learning?
+8. What is leaf-wise tree growth?
+9. What is the difference between leaf-wise and level-wise growth?
+10. Why can leaf-wise growth cause overfitting?
+11. What is GOSS?
+12. What is the full form of GOSS?
+13. How does Gradient-Based One-Side Sampling work?
+14. What is EFB?
+15. What is the full form of EFB?
+16. How does Exclusive Feature Bundling work?
+17. What is the role of num_leaves?
+18. What is the role of max_depth?
+19. What is the role of min_child_samples?
+20. What is the role of max_bin?
+21. What is the difference between num_leaves and max_depth?
+22. Does LightGBM require feature scaling?
+23. How does LightGBM handle categorical features?
+24. What is the difference between GBDT and DART?
+25. What is the role of learning_rate?
+26. How can we prevent overfitting in LightGBM?
+27. What is the difference between LightGBM and CatBoost?
+28. What are the advantages of LightGBM?
+29. What are the limitations of LightGBM?
+30. When would you choose LightGBM over XGBoost?
+
+## 24. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| LightGBM | Light Gradient Boosting Machine |
+| Gradient Boosting | Sequential ensemble learning |
+| Histogram-Based Learning | Groups continuous values into discrete bins |
+| Leaf-Wise Growth | Splits the leaf with the highest gain |
+| Level-Wise Growth | Expands a tree level by level |
+| GOSS | Gradient-Based One-Side Sampling |
+| EFB | Exclusive Feature Bundling |
+| num_leaves | Maximum number of leaves per tree |
+| max_depth | Maximum tree depth |
+| max_bin | Maximum number of bins |
+| min_child_samples | Minimum observations required in a leaf |
+| learning_rate | Contribution of each tree |
+| n_estimators | Number of boosting rounds |
+| reg_alpha | L1 regularization |
+| reg_lambda | L2 regularization |
+| Feature Importance | Measures how features are used by the model |
+
+## Key Takeaway
+
+LightGBM is a high-performance Gradient Boosting framework designed to improve training efficiency and memory usage.
+
+It uses histogram-based learning, leaf-wise tree growth, Gradient-Based One-Side Sampling, and Exclusive Feature Bundling to optimize model training.
+
+Understanding Histogram-Based Learning, Leaf-Wise Growth, GOSS, EFB, num_leaves, max_depth, and Hyperparameter Tuning is essential for building effective LightGBM models.
+
+LightGBM is widely used for structured and tabular Machine Learning problems.
+
+## Next Topic
+
+**Day 12 – CatBoost (Categorical Boosting)**
+
+Topics to cover:
+
+- Introduction to CatBoost.
+- What is Categorical Boosting?
+- Why Do We Need CatBoost?
+- Difference Between CatBoost, XGBoost, and LightGBM.
+- Ordered Boosting.
+- Target Statistics.
+- Categorical Feature Handling.
+- Symmetric Decision Trees.
+- Handling Missing Values.
+- Important CatBoost Hyperparameters.
+- iterations and learning_rate.
+- depth and l2_leaf_reg.
+- Feature Importance.
+- Overfitting Prevention.
+- Hyperparameter Tuning.
+- Python Implementation using CatBoost.
+- Model Evaluation.
+- Interview Questions.
+
+---
+
+**Learning Journey:** Day 11 – LightGBM
+
+**Focus:** Understanding Histogram-Based Learning, Leaf-Wise Growth, GOSS, EFB, Hyperparameters, Feature Importance, and practical implementation using Python.
+
