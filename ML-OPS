@@ -6251,3 +6251,576 @@ Topics to cover:
 **Learning Journey:** Day 11 – LightGBM
 
 **Focus:** Understanding Histogram-Based Learning, Leaf-Wise Growth, GOSS, EFB, Hyperparameters, Feature Importance, and practical implementation using Python.
+
+
+
+# Day 12 – CatBoost (Categorical Boosting)
+
+## 1. What is CatBoost?
+
+CatBoost stands for **Categorical Boosting**. It is a gradient boosting algorithm developed by Yandex.
+
+It is based on decision trees and is designed to work effectively with structured/tabular datasets, particularly those containing categorical features.
+
+Examples of categorical features:
+- Country: India, France, Germany
+- Department: HR, IT, Finance
+- Education: Bachelor's, Master's, PhD
+- Product category: Electronics, Clothing, Food
+
+Unlike traditional machine learning workflows, CatBoost can process categorical features without requiring you to manually one-hot encode every categorical column.
+
+## 2. Why Do We Need CatBoost?
+
+Consider a dataset used to predict whether a customer will purchase a product.
+
+| Age | Country | Product | Purchased |
+|---:|---|---|---:|
+| 25 | France | Laptop | 1 |
+| 32 | India | Mobile | 0 |
+| 40 | Germany | Laptop | 1 |
+| 28 | France | Tablet | 0 |
+
+Traditional algorithms may require categorical values to be converted into numerical representations.
+
+CatBoost provides native categorical-feature processing and combines it with gradient boosting.
+
+### Main advantages
+
+- Handles categorical features natively.
+- Provides strong performance on tabular datasets.
+- Includes techniques to reduce target leakage during categorical feature processing.
+- Supports classification and regression.
+- Supports missing numerical values.
+- Provides feature importance.
+- Offers overfitting detection and early stopping.
+
+## 3. How Does CatBoost Work?
+
+CatBoost builds multiple decision trees sequentially.
+
+Each new tree attempts to improve the predictions made by the previous trees.
+
+The general process:
+
+1. Start with an initial prediction.
+2. Calculate prediction errors.
+3. Build a decision tree to improve the predictions.
+4. Update the model using the new tree.
+5. Repeat for multiple boosting iterations.
+6. Combine the trees to generate the final prediction.
+
+The general gradient boosting prediction is:
+
+F_m(x) = F_(m-1)(x) + learning_rate × h_m(x)
+
+Where:
+
+- F_m(x): Updated prediction.
+- F_(m-1)(x): Previous prediction.
+- h_m(x): New decision tree.
+- learning_rate: Contribution of the new tree.
+
+## 4. Important CatBoost Concepts
+
+### A. Ordered Boosting
+
+One challenge in boosting is prediction shift, which can occur when the model uses information in a way that creates overly optimistic training predictions.
+
+CatBoost uses Ordered Boosting to reduce this problem.
+
+It uses permutations of training observations and ordered calculations to reduce prediction shift.
+
+### B. Target Statistics
+
+CatBoost uses statistical information from target values to represent categorical features.
+
+For example, consider:
+
+| Country | Purchased |
+|---|---:|
+| France | 1 |
+| France | 0 |
+| India | 1 |
+| India | 1 |
+
+CatBoost can construct statistical representations for categories using ordered calculations and permutations.
+
+It does not simply calculate the full dataset's target mean for each category and use that value directly. Its ordered approach helps reduce target leakage.
+
+### C. Symmetric Decision Trees
+
+CatBoost commonly uses symmetric, also called oblivious, decision trees.
+
+At each depth, the same splitting condition is applied across all nodes at that level.
+
+Benefits:
+- Efficient prediction.
+- Consistent tree structure.
+- Often faster inference.
+
+## 5. CatBoost vs XGBoost vs LightGBM
+
+| Feature | CatBoost | XGBoost | LightGBM |
+|---|---|---|---|
+| Main strength | Categorical features | General boosting performance | Training efficiency |
+| Categorical handling | Native support | Requires encoding or configured categorical support | Native support with categorical configuration |
+| Tree structure | Symmetric by default | Usually level-wise/depth-wise or configurable | Leaf-wise by default |
+| Missing numerical values | Supported | Supported | Supported |
+| Typical use | Tabular data with categories | General structured data | Large structured datasets |
+
+There is no universally best algorithm. Performance depends on the dataset, parameters and evaluation method.
+
+## 6. Important CatBoost Hyperparameters
+
+| Parameter | Meaning |
+|---|---|
+| iterations | Maximum number of boosting iterations |
+| learning_rate | Contribution of each tree |
+| depth | Tree depth |
+| loss_function | Objective being optimized |
+| eval_metric | Metric used for evaluation |
+| l2_leaf_reg | L2 regularization |
+| random_seed | Reproducibility |
+| verbose | Controls training output |
+| cat_features | Categorical feature columns |
+
+### Example
+
+```python
+from catboost import CatBoostClassifier
+
+model = CatBoostClassifier(
+    iterations=500,
+    learning_rate=0.05,
+    depth=6,
+    loss_function="Logloss",
+    eval_metric="Accuracy",
+    random_seed=42,
+    verbose=100
+)
+```
+
+## 7. Install CatBoost
+
+Install the required libraries:
+
+```bash
+pip install catboost pandas numpy scikit-learn matplotlib
+```
+
+## 8. Practical Python Implementation
+
+We will create a small synthetic customer dataset containing both numerical and categorical features.
+
+### Step 1: Import Libraries
+
+```python
+import numpy as np
+import pandas as pd
+
+from catboost import CatBoostClassifier
+
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    roc_auc_score
+)
+```
+
+### Step 2: Create a Dataset
+
+```python
+np.random.seed(42)
+
+n = 2000
+
+df = pd.DataFrame({
+    "age": np.random.randint(18, 65, n),
+    "income": np.random.randint(1500, 10000, n),
+    "country": np.random.choice(
+        ["France", "India", "Germany", "Spain"], n
+    ),
+    "device": np.random.choice(
+        ["Mobile", "Laptop", "Tablet"], n
+    ),
+    "membership": np.random.choice(
+        ["Basic", "Silver", "Gold"], n
+    )
+})
+
+# Generate a target using several features
+score = (
+    0.035 * (df["age"] - 35)
+    + 0.00035 * (df["income"] - 4000)
+    + 0.8 * (df["membership"] == "Gold")
+    + 0.3 * (df["membership"] == "Silver")
+    + 0.35 * (df["device"] == "Laptop")
+    + 0.25 * (df["country"] == "France")
+    + np.random.normal(0, 1, n)
+)
+
+df["purchased"] = (score > 0.3).astype(int)
+
+print(df.head())
+print(df["purchased"].value_counts())
+```
+
+### Step 3: Separate Features and Target
+
+```python
+X = df.drop("purchased", axis=1)
+y = df["purchased"]
+
+categorical_features = [
+    "country",
+    "device",
+    "membership"
+]
+```
+
+### Step 4: Split the Dataset
+
+```python
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+```
+
+### Step 5: Train CatBoost
+
+```python
+model = CatBoostClassifier(
+    iterations=500,
+    learning_rate=0.05,
+    depth=6,
+    loss_function="Logloss",
+    eval_metric="AUC",
+    random_seed=42,
+    verbose=100
+)
+
+model.fit(
+    X_train,
+    y_train,
+    cat_features=categorical_features,
+    eval_set=(X_test, y_test),
+    early_stopping_rounds=50
+)
+```
+
+Notice that we pass the categorical column names through `cat_features`.
+
+We do not need to manually one-hot encode these columns.
+
+### Step 6: Make Predictions
+
+```python
+y_pred = model.predict(X_test)
+y_probability = model.predict_proba(X_test)[:, 1]
+```
+
+### Step 7: Evaluate the Model
+
+```python
+accuracy = accuracy_score(y_test, y_pred)
+auc = roc_auc_score(y_test, y_probability)
+
+print("Accuracy:", accuracy)
+print("ROC-AUC:", auc)
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred))
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+```
+
+Important evaluation metrics:
+
+- Accuracy: Overall proportion of correct predictions.
+- Precision: How many predicted positive cases were actually positive.
+- Recall: How many actual positive cases were identified.
+- F1-score: Harmonic mean of precision and recall.
+- ROC-AUC: Measures how well the model separates the two classes.
+
+## 9. Feature Importance
+
+Feature importance helps identify which features contribute most to model predictions.
+
+```python
+importance = model.get_feature_importance()
+
+feature_importance = pd.DataFrame({
+    "Feature": X.columns,
+    "Importance": importance
+})
+
+feature_importance = feature_importance.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+print(feature_importance)
+```
+
+Visualize it:
+
+```python
+import matplotlib.pyplot as plt
+
+plt.figure(figsize=(8, 5))
+
+plt.barh(
+    feature_importance["Feature"],
+    feature_importance["Importance"]
+)
+
+plt.xlabel("Importance")
+plt.ylabel("Feature")
+plt.title("CatBoost Feature Importance")
+
+plt.gca().invert_yaxis()
+plt.tight_layout()
+plt.show()
+```
+
+## 10. Hyperparameter Tuning
+
+Hyperparameter tuning helps find better model configurations.
+
+We can use GridSearchCV.
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+catboost = CatBoostClassifier(
+    loss_function="Logloss",
+    random_seed=42,
+    verbose=False,
+    thread_count=1
+)
+
+param_grid = {
+    "iterations": [200, 400],
+    "learning_rate": [0.03, 0.1],
+    "depth": [4, 6, 8],
+    "l2_leaf_reg": [3, 5]
+}
+
+grid_search = GridSearchCV(
+    estimator=catboost,
+    param_grid=param_grid,
+    cv=3,
+    scoring="roc_auc",
+    n_jobs=-1
+)
+
+grid_search.fit(
+    X_train,
+    y_train,
+    cat_features=categorical_features
+)
+
+print("Best Parameters:")
+print(grid_search.best_params_)
+
+print("Best Cross-Validation AUC:")
+print(grid_search.best_score_)
+```
+
+Use cross-validation for tuning. Keep the test set separate until final evaluation.
+
+## 11. Handling Missing Values
+
+CatBoost supports missing values in numerical features.
+
+For categorical columns, use a consistent representation for missing categories, such as:
+
+```python
+X["country"] = X["country"].fillna("Missing")
+```
+
+Keep categorical values consistently represented between training and prediction.
+
+## 12. How to Prevent Overfitting
+
+Overfitting happens when a model performs well on training data but poorly on unseen data.
+
+Ways to reduce it:
+
+1. Use early stopping.
+2. Control tree depth.
+3. Adjust learning rate.
+4. Increase regularization when needed.
+5. Use cross-validation.
+6. Evaluate on unseen test data.
+7. Avoid unnecessary features.
+
+## 13. Advantages of CatBoost
+
+- Native categorical-feature processing.
+- Strong performance on many tabular datasets.
+- Less manual preprocessing for categorical variables.
+- Supports classification and regression.
+- Provides feature importance.
+- Supports GPU training.
+- Includes overfitting detection.
+
+## 14. Limitations of CatBoost
+
+- Can be slower than LightGBM on some large datasets.
+- Training can require substantial computational resources.
+- Hyperparameter tuning can be expensive.
+- Not necessarily better than every other algorithm.
+- Deep understanding of the data is still important.
+
+## 15. Real-World Applications
+
+CatBoost is useful in:
+
+1. Customer churn prediction.
+2. Fraud detection.
+3. Credit risk prediction.
+4. Customer purchase prediction.
+5. Insurance risk modelling.
+6. Sales forecasting.
+7. Recommendation systems.
+8. Customer segmentation features and classification tasks.
+
+## 16. Interview Questions
+
+**Q1. What is CatBoost?**
+
+CatBoost is a gradient boosting algorithm developed by Yandex, designed to work particularly well with categorical features.
+
+**Q2. What does CatBoost stand for?**
+
+Categorical Boosting.
+
+**Q3. What is Ordered Boosting?**
+
+A technique that uses ordered permutations to help reduce prediction shift during boosting.
+
+**Q4. What are Target Statistics?**
+
+Statistical representations of categorical features based on target information, calculated using ordered approaches to reduce leakage.
+
+**Q5. What are symmetric decision trees?**
+
+Trees where the same splitting condition is used across all nodes at a particular depth.
+
+**Q6. Does CatBoost require one-hot encoding?**
+
+No. It supports categorical features natively, although its internal processing may use different representations depending on the data and configuration.
+
+**Q7. What is the difference between CatBoost and XGBoost?**
+
+CatBoost provides native categorical-feature processing and ordered boosting. XGBoost is a general-purpose gradient boosting framework with its own categorical-feature capabilities and configuration requirements.
+
+**Q8. What is early stopping?**
+
+Early stopping stops training when the evaluation metric no longer improves for a specified number of iterations.
+
+**Q9. Can CatBoost perform regression?**
+
+Yes. CatBoost supports classification, regression and ranking tasks.
+
+**Q10. When would you choose CatBoost?**
+
+When working with structured/tabular data, particularly when the dataset contains many categorical features.
+
+## 17. Practical Exercises
+
+**Exercise 1: Customer Purchase Prediction**
+
+- Create a customer dataset.
+- Include age, income, country and membership.
+- Predict whether a customer purchases a product.
+- Train a CatBoost classifier.
+- Evaluate using accuracy, precision, recall and ROC-AUC.
+
+**Exercise 2: Hyperparameter Experiments**
+
+Train three models:
+
+- Model A: depth=4
+- Model B: depth=6
+- Model C: depth=8
+
+Compare their validation performance and training time.
+
+**Exercise 3: Feature Importance**
+
+- Extract feature importance.
+- Plot the top features.
+- Explain which features influence predictions most.
+
+**Exercise 4: Algorithm Comparison**
+
+Compare:
+- Random Forest
+- XGBoost
+- LightGBM
+- CatBoost
+
+Use the same train/test split and evaluation metrics.
+
+## 18. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| CatBoost | Categorical Boosting |
+| Ordered Boosting | Helps reduce prediction shift |
+| Target Statistics | Statistical representations of categories |
+| Symmetric Trees | Same split condition at each tree level |
+| Iterations | Number of boosting rounds |
+| Learning Rate | Contribution of each tree |
+| Depth | Maximum tree depth |
+| Early Stopping | Stops training when validation performance stops improving |
+| Feature Importance | Estimates feature contribution |
+
+## 19. Day 12 Summary
+
+Today I learned:
+
+- What CatBoost is.
+- How gradient boosting works.
+- Why categorical features matter.
+- Ordered Boosting.
+- Target Statistics.
+- Symmetric Decision Trees.
+- CatBoost hyperparameters.
+- Native categorical feature handling.
+- Model training and evaluation.
+- Feature importance.
+- Hyperparameter tuning.
+- Overfitting prevention.
+- Real-world applications.
+
+### Key Takeaway
+
+CatBoost is a powerful gradient boosting algorithm, especially for structured datasets containing categorical features. Its native categorical processing and ordered boosting techniques make it an important algorithm to understand as a Machine Learning Engineer or Data Scientist.
+
+---
+
+## Next Day: Day 13 – Stacking and Blending (Advanced Ensemble Learning)
+
+Topics:
+- What is Stacking?
+- What is Blending?
+- Base Models and Meta Models.
+- Out-of-Fold Predictions.
+- How Stacking Works.
+- Stacking vs Bagging vs Boosting.
+- Implementing StackingClassifier in Python.
+- Implementing StackingRegressor.
+- Model Evaluation.
+- Real-world applications.
+- Interview Questions.
