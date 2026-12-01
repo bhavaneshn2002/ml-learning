@@ -8895,9 +8895,54 @@ Model Evaluation and Selection help us identify machine learning models that per
 
 ---
 
-## Next Day: Day 15 – Feature Engineering and Feature Selection
+Next Day: Day 15 – Feature Engineering and Feature Selection
 
 Topics:
-- What is Feature Engineering?
-- What are Features and Targets?
-so we can add rthe all these valuses innthe the next tas. bhuvanesh nidamamiro signin iff teh cindtest
+
+What is Feature Engineering?
+
+What are Features and Targets?
+
+Handling Missing Values.
+
+Handling Categorical Variables.
+
+One-Hot Encoding.
+
+Label Encoding.
+
+Ordinal Encoding.
+
+Feature Scaling.
+
+Standardization.
+
+Normalization.
+
+Handling Outliers.
+
+Feature Transformation.
+
+Feature Extraction.
+
+Feature Selection.
+
+Filter Methods.
+
+Wrapper Methods.
+
+Embedded Methods.
+
+Correlation Analysis.
+
+Variance Threshold.
+
+Recursive Feature Elimination (RFE).
+
+SelectKBest.
+
+Principal Component Analysis (PCA).
+
+Practical Implementation.
+
+Interview Questions.
