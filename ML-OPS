@@ -8946,3 +8946,1259 @@ Principal Component Analysis (PCA).
 Practical Implementation.
 
 Interview Questions.
+
+
+
+
+
+# Day 15 – Feature Engineering and Feature Selection
+
+## 1. What is Feature Engineering?
+
+Feature Engineering is the process of creating, transforming and modifying input variables (features) to improve the performance of machine learning models.
+
+Features are the independent variables used by a machine learning algorithm to make predictions.
+
+Example:
+
+Suppose we want to predict house prices.
+
+Original dataset:
+
+| Area | Bedrooms | Bathrooms | Price |
+|---:|---:|---:|---:|
+| 1200 | 2 | 1 | 200000 |
+| 1800 | 3 | 2 | 300000 |
+| 2500 | 4 | 3 | 450000 |
+
+We can create additional features:
+
+- Price per square foot (as an analysis feature, not a prediction input).
+- Total number of rooms.
+- House size category.
+- Age of the house.
+
+These new features may help the model learn additional patterns.
+
+### Why is Feature Engineering Important?
+
+- Improves model performance.
+- Helps algorithms identify meaningful patterns.
+- Handles real-world data more effectively.
+- Reduces noise in datasets.
+- Can improve model interpretability.
+- Helps transform raw data into useful information.
+
+## 2. What are Features and Targets?
+
+### A. Features (X)
+
+Features are the input variables used by a machine learning model.
+
+Examples:
+- Age.
+- Salary.
+- Education.
+- Experience.
+- House Area.
+
+### B. Target (y)
+
+The target is the output variable that the model tries to predict.
+
+Examples:
+- House Price.
+- Customer Churn.
+- Disease Prediction.
+- Salary Prediction.
+
+Python Example:
+
+```python
+import pandas as pd
+
+data = {
+    "Age": [25, 30, 35, 40],
+    "Salary": [30000, 45000, 60000, 75000],
+    "Experience": [2, 5, 8, 12],
+    "Purchased": [0, 1, 1, 1]
+}
+
+df = pd.DataFrame(data)
+
+X = df[["Age", "Salary", "Experience"]]
+
+y = df["Purchased"]
+
+print("Features:")
+print(X)
+
+print("Target:")
+print(y)
+```
+
+## 3. Handling Missing Values
+
+Missing values occur when some observations do not contain information.
+
+Example:
+
+| Age | Salary | Experience |
+|---:|---:|---:|
+| 25 | 30000 | 2 |
+| 30 | NaN | 5 |
+| NaN | 60000 | 8 |
+| 40 | 75000 | 12 |
+
+Missing values can negatively affect machine learning algorithms.
+
+### Common Techniques
+
+**A. Mean Imputation**
+
+Replace missing numerical values with the mean.
+
+**B. Median Imputation**
+
+Replace missing numerical values with the median.
+
+Useful when the data contains outliers or is skewed.
+
+**C. Mode Imputation**
+
+Replace missing categorical values with the most frequent value.
+
+**D. Dropping Missing Values**
+
+Remove rows or columns when appropriate.
+
+### Python Implementation
+
+```python
+import pandas as pd
+import numpy as np
+
+from sklearn.impute import SimpleImputer
+
+data = {
+    "Age": [25, 30, np.nan, 40],
+    "Salary": [30000, np.nan, 60000, 75000],
+    "Department": ["IT", "HR", "IT", np.nan]
+}
+
+df = pd.DataFrame(data)
+
+# Numerical imputation
+num_imputer = SimpleImputer(
+    strategy="median"
+)
+
+df[["Age", "Salary"]] = num_imputer.fit_transform(
+    df[["Age", "Salary"]]
+)
+
+# Categorical imputation
+cat_imputer = SimpleImputer(
+    strategy="most_frequent"
+)
+
+df[["Department"]] = cat_imputer.fit_transform(
+    df[["Department"]]
+)
+
+print(df)
+```
+
+Important: Fit imputers using training data only, then transform validation and test data with the fitted imputers.
+
+## 4. Handling Categorical Variables
+
+Categorical variables contain text labels instead of numerical values.
+
+Examples:
+
+- Gender.
+- Department.
+- Country.
+- Education Level.
+- Product Category.
+
+Most traditional machine learning algorithms require numerical input.
+
+Therefore, categorical variables must be converted into numerical representations.
+
+### A. Label Encoding
+
+Label Encoding assigns an integer to each category.
+
+Example:
+
+| Department | Encoded |
+|---|---:|
+| HR | 0 |
+| IT | 1 |
+| Finance | 2 |
+
+Python:
+
+```python
+from sklearn.preprocessing import LabelEncoder
+
+departments = [
+    "HR",
+    "IT",
+    "Finance",
+    "IT",
+    "HR"
+]
+
+encoder = LabelEncoder()
+
+encoded = encoder.fit_transform(departments)
+
+print(encoded)
+print(encoder.classes_)
+```
+
+Note: LabelEncoder is primarily intended for target labels. For input categorical features, OrdinalEncoder or OneHotEncoder is generally more appropriate.
+
+### B. One-Hot Encoding
+
+One-Hot Encoding creates separate binary columns for each category.
+
+Example:
+
+Original:
+
+| Department |
+|---|
+| HR |
+| IT |
+| Finance |
+
+After encoding:
+
+| HR | IT | Finance |
+|---:|---:|---:|
+| 1 | 0 | 0 |
+| 0 | 1 | 0 |
+| 0 | 0 | 1 |
+
+Python:
+
+```python
+import pandas as pd
+
+from sklearn.preprocessing import OneHotEncoder
+
+df = pd.DataFrame({
+    "Department": [
+        "HR",
+        "IT",
+        "Finance",
+        "IT"
+    ]
+})
+
+encoder = OneHotEncoder(
+    sparse_output=False
+)
+
+encoded = encoder.fit_transform(
+    df[["Department"]]
+)
+
+encoded_df = pd.DataFrame(
+    encoded,
+    columns=encoder.get_feature_names_out()
+)
+
+print(encoded_df)
+```
+
+### C. Ordinal Encoding
+
+Ordinal Encoding is used when categories have a meaningful order.
+
+Example:
+
+| Education | Encoded |
+|---|---:|
+| High School | 1 |
+| Bachelor's | 2 |
+| Master's | 3 |
+| PhD | 4 |
+
+Python:
+
+```python
+from sklearn.preprocessing import OrdinalEncoder
+
+education = [
+    ["High School"],
+    ["Bachelor's"],
+    ["Master's"],
+    ["PhD"]
+]
+
+encoder = OrdinalEncoder(
+    categories=[[
+        "High School",
+        "Bachelor's",
+        "Master's",
+        "PhD"
+    ]]
+)
+
+encoded = encoder.fit_transform(education)
+
+print(encoded)
+```
+
+## 5. Feature Scaling
+
+Feature Scaling is the process of bringing numerical features into comparable ranges.
+
+Example:
+
+| Age | Salary |
+|---:|---:|
+| 25 | 30000 |
+| 35 | 60000 |
+| 45 | 90000 |
+
+Salary has much larger numerical values than Age.
+
+Some machine learning algorithms are sensitive to differences in feature scales.
+
+Examples:
+- KNN.
+- SVM.
+- Logistic Regression.
+- Linear Regression with regularization.
+- Neural Networks.
+
+### A. Standardization
+
+Standardization transforms features to have approximately:
+
+- Mean = 0.
+- Standard Deviation = 1.
+
+Formula:
+
+Z = (X - Mean) / Standard Deviation
+
+Python:
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+import pandas as pd
+
+data = {
+    "Age": [25, 35, 45, 55],
+    "Salary": [30000, 50000, 70000, 90000]
+}
+
+df = pd.DataFrame(data)
+
+scaler = StandardScaler()
+
+scaled = scaler.fit_transform(df)
+
+scaled_df = pd.DataFrame(
+    scaled,
+    columns=df.columns
+)
+
+print(scaled_df)
+```
+
+### B. Normalization
+
+Normalization commonly refers to Min-Max Scaling.
+
+It transforms values into a specified range, usually 0 to 1.
+
+Formula:
+
+X_scaled = (X - X_min) / (X_max - X_min)
+
+Python:
+
+```python
+from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+
+normalized = scaler.fit_transform(df)
+
+normalized_df = pd.DataFrame(
+    normalized,
+    columns=df.columns
+)
+
+print(normalized_df)
+```
+
+### Standardization vs Normalization
+
+| Feature | Standardization | Normalization |
+|---|---|---|
+| Technique | StandardScaler | MinMaxScaler |
+| Mean | Approximately 0 | Not necessarily 0 |
+| Standard Deviation | Approximately 1 | Not necessarily 1 |
+| Range | Not fixed | Usually 0 to 1 |
+| Outlier Sensitivity | Sensitive | Highly sensitive |
+
+## 6. Handling Outliers
+
+Outliers are observations that are significantly different from the majority of the dataset.
+
+Example:
+
+Salaries:
+
+30000, 35000, 40000, 45000, 50000, 500000
+
+The value 500000 may be an outlier.
+
+Outliers can affect:
+- Mean.
+- Standard Deviation.
+- Linear Regression.
+- Distance-based algorithms.
+- Model performance.
+
+### A. IQR Method
+
+IQR stands for Interquartile Range.
+
+Formula:
+
+IQR = Q3 - Q1
+
+Lower Bound = Q1 - 1.5 × IQR
+
+Upper Bound = Q3 + 1.5 × IQR
+
+Values outside these boundaries are potential outliers.
+
+Python:
+
+```python
+import pandas as pd
+
+data = {
+    "Salary": [
+        30000,
+        35000,
+        40000,
+        45000,
+        50000,
+        500000
+    ]
+}
+
+df = pd.DataFrame(data)
+
+Q1 = df["Salary"].quantile(0.25)
+
+Q3 = df["Salary"].quantile(0.75)
+
+IQR = Q3 - Q1
+
+lower = Q1 - 1.5 * IQR
+
+upper = Q3 + 1.5 * IQR
+
+outliers = df[
+    (df["Salary"] < lower) |
+    (df["Salary"] > upper)
+]
+
+print("Outliers:")
+print(outliers)
+```
+
+### B. Removing Outliers
+
+```python
+df_clean = df[
+    (df["Salary"] >= lower) &
+    (df["Salary"] <= upper)
+]
+
+print(df_clean)
+```
+
+Important: Do not automatically remove every outlier. Some unusual observations are genuine and important, especially in fraud detection and medical diagnosis.
+
+## 7. Feature Transformation
+
+Feature Transformation changes the mathematical representation of existing features.
+
+It can help models learn patterns more effectively.
+
+Common techniques:
+
+- Log Transformation.
+- Square Root Transformation.
+- Polynomial Transformation.
+- Power Transformation.
+
+### A. Log Transformation
+
+Log transformation can reduce right skewness in numerical data.
+
+Python:
+
+```python
+import numpy as np
+
+data = [100, 500, 1000, 5000, 10000]
+
+log_data = np.log1p(data)
+
+print(log_data)
+```
+
+### B. Polynomial Features
+
+Polynomial features create additional features using powers and interactions of existing features.
+
+Example:
+
+Original:
+
+X
+
+Transformed:
+
+X, X²
+
+Python:
+
+```python
+import numpy as np
+
+from sklearn.preprocessing import PolynomialFeatures
+
+X = np.array([
+    [2],
+    [3],
+    [4],
+    [5]
+])
+
+poly = PolynomialFeatures(
+    degree=2,
+    include_bias=False
+)
+
+X_poly = poly.fit_transform(X)
+
+print(X_poly)
+```
+
+## 8. Feature Extraction
+
+Feature Extraction is the process of transforming existing raw data into a smaller or more useful set of features.
+
+Examples:
+
+- Extracting day, month and year from dates.
+- Extracting word frequencies from text.
+- Extracting image features using CNNs.
+- Extracting audio features using MFCC.
+- Extracting principal components using PCA.
+
+### Example: Date Feature Extraction
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "Date": [
+        "2026-01-15",
+        "2026-02-20",
+        "2026-03-10"
+    ]
+})
+
+df["Date"] = pd.to_datetime(df["Date"])
+
+df["Year"] = df["Date"].dt.year
+
+df["Month"] = df["Date"].dt.month
+
+df["Day"] = df["Date"].dt.day
+
+df["DayOfWeek"] = df["Date"].dt.dayofweek
+
+print(df)
+```
+
+## 9. What is Feature Selection?
+
+Feature Selection is the process of selecting the most relevant features from a dataset while removing irrelevant or redundant features.
+
+Example:
+
+Suppose a dataset contains:
+
+- Age.
+- Salary.
+- Experience.
+- Customer ID.
+- Random Number.
+- Purchase History.
+
+Customer ID and Random Number may not provide useful predictive information.
+
+Feature selection helps identify which features contribute meaningfully to predictions.
+
+### Advantages
+
+- Reduces dimensionality.
+- Improves model efficiency.
+- Reduces overfitting risk.
+- Improves interpretability.
+- Reduces training time.
+- Removes irrelevant features.
+
+## 10. Types of Feature Selection Methods
+
+There are three major feature selection approaches.
+
+### A. Filter Methods
+
+Filter methods select features using statistical measures without training a specific machine learning model.
+
+Examples:
+
+- Correlation Analysis.
+- Chi-Square Test.
+- ANOVA.
+- Variance Threshold.
+- Mutual Information.
+
+#### Correlation Analysis
+
+Correlation measures the strength and direction of the relationship between numerical variables.
+
+Correlation values range from -1 to +1.
+
+| Correlation | Meaning |
+|---|---|
+| +1 | Perfect Positive Correlation |
+| 0 | No Linear Correlation |
+| -1 | Perfect Negative Correlation |
+
+Python:
+
+```python
+import pandas as pd
+
+data = {
+    "Age": [20, 25, 30, 35, 40],
+    "Salary": [20000, 30000, 40000, 50000, 60000],
+    "Experience": [1, 3, 5, 7, 9]
+}
+
+df = pd.DataFrame(data)
+
+correlation = df.corr()
+
+print(correlation)
+```
+
+#### Variance Threshold
+
+Variance Threshold removes features with low variance.
+
+Features that have almost the same value across all observations may provide little predictive information.
+
+Python:
+
+```python
+from sklearn.feature_selection import VarianceThreshold
+
+X = [
+    [1, 0, 3],
+    [2, 0, 4],
+    [3, 0, 5],
+    [4, 0, 6]
+]
+
+selector = VarianceThreshold(
+    threshold=0
+)
+
+X_selected = selector.fit_transform(X)
+
+print(X_selected)
+```
+
+### B. Wrapper Methods
+
+Wrapper methods evaluate different combinations of features by training a machine learning model.
+
+Examples:
+
+- Forward Selection.
+- Backward Elimination.
+- Recursive Feature Elimination (RFE).
+
+#### Recursive Feature Elimination (RFE)
+
+RFE repeatedly trains a model and removes the least important features until the required number of features remains.
+
+Python:
+
+```python
+from sklearn.datasets import load_breast_cancer
+
+from sklearn.feature_selection import RFE
+
+from sklearn.linear_model import LogisticRegression
+
+from sklearn.preprocessing import StandardScaler
+
+from sklearn.pipeline import make_pipeline
+
+data = load_breast_cancer()
+
+X = data.data
+
+y = data.target
+
+model = make_pipeline(
+    StandardScaler(),
+    LogisticRegression(max_iter=5000)
+)
+
+rfe = RFE(
+    estimator=model,
+    n_features_to_select=10
+)
+
+X_selected = rfe.fit_transform(X, y)
+
+print("Original Features:", X.shape[1])
+
+print("Selected Features:", X_selected.shape[1])
+
+print("Selected Feature Names:")
+
+print(
+    data.feature_names[rfe.support_]
+)
+```
+
+### C. Embedded Methods
+
+Embedded methods perform feature selection during model training.
+
+Examples:
+
+- Lasso Regression.
+- Decision Tree Feature Importance.
+- Random Forest Feature Importance.
+
+#### Lasso Regression
+
+Lasso uses L1 regularization to shrink some feature coefficients to zero.
+
+Features with zero coefficients are effectively removed from the linear model.
+
+Python:
+
+```python
+from sklearn.datasets import fetch_california_housing
+
+from sklearn.linear_model import Lasso
+
+from sklearn.preprocessing import StandardScaler
+
+from sklearn.pipeline import make_pipeline
+
+data = fetch_california_housing()
+
+X = data.data
+
+y = data.target
+
+model = make_pipeline(
+    StandardScaler(),
+    Lasso(alpha=0.01)
+)
+
+model.fit(X, y)
+
+lasso = model.named_steps["lasso"]
+
+print("Lasso Coefficients:")
+
+print(lasso.coef_)
+
+print("Selected Features:")
+
+print(
+    data.feature_names[lasso.coef_ != 0]
+)
+```
+
+## 11. SelectKBest
+
+SelectKBest selects the K most important features based on a statistical scoring function.
+
+It is a filter-based feature selection method.
+
+Python:
+
+```python
+from sklearn.datasets import load_breast_cancer
+
+from sklearn.feature_selection import SelectKBest, f_classif
+
+data = load_breast_cancer()
+
+X = data.data
+
+y = data.target
+
+selector = SelectKBest(
+    score_func=f_classif,
+    k=10
+)
+
+X_selected = selector.fit_transform(X, y)
+
+selected_features = data.feature_names[
+    selector.get_support()
+]
+
+print("Selected Features:")
+
+print(selected_features)
+
+print("Original Shape:", X.shape)
+
+print("New Shape:", X_selected.shape)
+```
+
+## 12. What is Principal Component Analysis (PCA)?
+
+Principal Component Analysis (PCA) is an unsupervised dimensionality reduction technique.
+
+It transforms the original features into a smaller number of new variables called Principal Components.
+
+These components capture as much of the original data's variance as possible.
+
+### Why Do We Use PCA?
+
+- Reduces dimensionality.
+- Removes redundant information.
+- Helps visualize high-dimensional datasets.
+- Can reduce computational cost.
+- May help reduce noise.
+
+### Important PCA Concepts
+
+1. Principal Components: New variables created from the original features.
+2. Explained Variance: Amount of information captured by each component.
+3. Dimensionality Reduction: Reducing the number of input variables.
+4. Orthogonality: Principal components are uncorrelated with each other.
+
+### Python Implementation
+
+```python
+from sklearn.datasets import load_breast_cancer
+
+from sklearn.preprocessing import StandardScaler
+
+from sklearn.decomposition import PCA
+
+data = load_breast_cancer()
+
+X = data.data
+
+# Standardize the data
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+# Apply PCA
+pca = PCA(
+    n_components=2
+)
+
+X_pca = pca.fit_transform(X_scaled)
+
+print("Original Shape:", X.shape)
+
+print("Reduced Shape:", X_pca.shape)
+
+print(
+    "Explained Variance Ratio:",
+    pca.explained_variance_ratio_
+)
+
+print(
+    "Total Explained Variance:",
+    pca.explained_variance_ratio_.sum()
+)
+```
+
+## 13. Filter vs Wrapper vs Embedded Methods
+
+| Method | Description | Examples |
+|---|---|---|
+| Filter | Uses statistical measures | Correlation, Chi-Square |
+| Wrapper | Evaluates feature subsets using models | RFE, Forward Selection |
+| Embedded | Performs selection during training | Lasso, Random Forest |
+
+### Comparison
+
+| Feature | Filter | Wrapper | Embedded |
+|---|---|---|---|
+| Speed | Usually Fast | Usually Slow | Moderate |
+| Model Training | Not required for selection | Required | Required |
+| Computational Cost | Low | High | Moderate |
+| Model Dependency | Usually Independent | Model Dependent | Model Dependent |
+
+## 14. Complete Feature Engineering Pipeline
+
+In real-world machine learning projects, feature engineering should be part of a reproducible preprocessing pipeline.
+
+Example:
+
+```python
+import pandas as pd
+
+from sklearn.datasets import load_breast_cancer
+
+from sklearn.model_selection import train_test_split
+
+from sklearn.impute import SimpleImputer
+
+from sklearn.preprocessing import StandardScaler
+
+from sklearn.pipeline import Pipeline
+
+from sklearn.linear_model import LogisticRegression
+
+from sklearn.metrics import accuracy_score
+
+data = load_breast_cancer()
+
+X = pd.DataFrame(
+    data.data,
+    columns=data.feature_names
+)
+
+y = data.target
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+
+    ("scaler", StandardScaler()),
+
+    ("model", LogisticRegression(max_iter=5000))
+])
+
+pipeline.fit(X_train, y_train)
+
+y_pred = pipeline.predict(X_test)
+
+accuracy = accuracy_score(
+    y_test,
+    y_pred
+)
+
+print("Model Accuracy:", accuracy)
+```
+
+Important: Pipelines help prevent data leakage by fitting preprocessing steps only on the training data.
+
+## 15. Real-World Applications
+
+Feature Engineering and Feature Selection are used in:
+
+- Fraud Detection.
+- Credit Risk Prediction.
+- Customer Churn Prediction.
+- House Price Prediction.
+- Recommendation Systems.
+- Medical Diagnosis.
+- Natural Language Processing.
+- Computer Vision.
+- Sales Forecasting.
+- Predictive Maintenance.
+- Customer Segmentation.
+- Deep Learning Applications.
+
+## 16. Interview Questions
+
+**Q1. What is Feature Engineering?**
+
+Feature Engineering is the process of creating, transforming and modifying features to improve machine learning model performance.
+
+**Q2. What is Feature Selection?**
+
+Feature Selection is the process of selecting the most relevant features from a dataset.
+
+**Q3. What is the difference between Feature Engineering and Feature Selection?**
+
+Feature Engineering creates or transforms features, whereas Feature Selection identifies and retains the most useful existing features.
+
+**Q4. What is One-Hot Encoding?**
+
+One-Hot Encoding converts categorical variables into separate binary columns.
+
+**Q5. What is Label Encoding?**
+
+Label Encoding assigns integer values to categorical labels.
+
+**Q6. What is Ordinal Encoding?**
+
+Ordinal Encoding converts ordered categories into numerical values while preserving their order.
+
+**Q7. What is Feature Scaling?**
+
+Feature Scaling transforms numerical features into comparable scales.
+
+**Q8. What is the difference between Standardization and Normalization?**
+
+Standardization transforms data to approximately zero mean and unit variance, while Min-Max Normalization typically scales data between zero and one.
+
+**Q9. What are outliers?**
+
+Outliers are observations that differ significantly from most other observations.
+
+**Q10. What is the IQR method?**
+
+The Interquartile Range method identifies potential outliers using the first and third quartiles.
+
+**Q11. What are Filter Methods?**
+
+Filter methods select features using statistical measures without requiring a machine learning model.
+
+**Q12. What are Wrapper Methods?**
+
+Wrapper methods evaluate different feature subsets by training and evaluating a machine learning model.
+
+**Q13. What are Embedded Methods?**
+
+Embedded methods perform feature selection during model training.
+
+**Q14. What is RFE?**
+
+Recursive Feature Elimination repeatedly removes less important features until a specified number of features remains.
+
+**Q15. What is Lasso Regression?**
+
+Lasso is a linear regression technique that uses L1 regularization and can reduce some feature coefficients to zero.
+
+**Q16. What is SelectKBest?**
+
+SelectKBest selects the K highest-scoring features using a statistical scoring function.
+
+**Q17. What is PCA?**
+
+Principal Component Analysis is an unsupervised dimensionality reduction technique that transforms original features into principal components.
+
+**Q18. What is dimensionality reduction?**
+
+Dimensionality reduction reduces the number of features while attempting to preserve useful information.
+
+**Q19. Why is feature selection important?**
+
+Feature selection can reduce computational cost, remove irrelevant features, improve interpretability and reduce overfitting risk.
+
+**Q20. What is data leakage in feature engineering?**
+
+Data leakage occurs when information from validation or test data improperly influences preprocessing or model training.
+
+## 17. Practical Exercises
+
+### Exercise 1: Missing Value Handling
+
+Create a dataset containing missing numerical and categorical values.
+
+Implement:
+- Mean Imputation.
+- Median Imputation.
+- Mode Imputation.
+
+Compare the results.
+
+### Exercise 2: Categorical Encoding
+
+Use a dataset containing categorical variables.
+
+Implement:
+- Label Encoding.
+- One-Hot Encoding.
+- Ordinal Encoding.
+
+Understand when each technique is appropriate.
+
+### Exercise 3: Feature Scaling
+
+Apply:
+- StandardScaler.
+- MinMaxScaler.
+
+Compare the transformed feature values.
+
+### Exercise 4: Outlier Detection
+
+Use a numerical dataset.
+
+- Calculate Q1.
+- Calculate Q3.
+- Calculate IQR.
+- Identify potential outliers.
+- Visualize outliers using a box plot.
+
+### Exercise 5: Feature Selection
+
+Use the Breast Cancer dataset.
+
+Implement:
+- Correlation Analysis.
+- Variance Threshold.
+- SelectKBest.
+- Recursive Feature Elimination.
+- Lasso Regression.
+
+Compare the selected features.
+
+### Exercise 6: PCA
+
+Use the Breast Cancer dataset.
+
+- Standardize the features.
+- Apply PCA.
+- Reduce the dataset to two components.
+- Calculate explained variance.
+- Visualize the transformed dataset.
+
+### Exercise 7: Complete Machine Learning Pipeline
+
+Build a complete preprocessing and classification pipeline.
+
+Include:
+- Missing Value Handling.
+- Feature Scaling.
+- Feature Selection.
+- Model Training.
+- Model Evaluation.
+
+Compare the model performance before and after feature selection.
+
+## 18. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Feature Engineering | Creating and transforming useful features |
+| Feature Selection | Selecting relevant features |
+| Features (X) | Input variables |
+| Target (y) | Output variable |
+| Mean Imputation | Replaces missing values with the mean |
+| Median Imputation | Replaces missing values with the median |
+| Mode Imputation | Replaces missing values with the most frequent value |
+| One-Hot Encoding | Converts categories into binary columns |
+| Label Encoding | Assigns integers to labels |
+| Ordinal Encoding | Encodes ordered categories |
+| Standardization | Mean approximately 0 and standard deviation 1 |
+| Normalization | Scales values into a specified range |
+| Outliers | Unusual observations |
+| IQR | Interquartile Range |
+| Feature Transformation | Changes the mathematical representation of features |
+| Feature Extraction | Derives useful representations from raw data |
+| Filter Methods | Statistical feature selection |
+| Wrapper Methods | Model-based feature subset evaluation |
+| Embedded Methods | Feature selection during model training |
+| RFE | Recursive Feature Elimination |
+| Lasso | L1 regularized regression |
+| SelectKBest | Selects the K highest-scoring features |
+| PCA | Principal Component Analysis |
+| Dimensionality Reduction | Reduces the number of features |
+
+## 19. Day 15 Summary
+
+Today I learned:
+
+- What Feature Engineering is.
+- Features and Targets.
+- Handling Missing Values.
+- Mean, Median and Mode Imputation.
+- Handling Categorical Variables.
+- Label Encoding.
+- One-Hot Encoding.
+- Ordinal Encoding.
+- Feature Scaling.
+- Standardization.
+- Normalization.
+- Handling Outliers.
+- IQR Method.
+- Feature Transformation.
+- Log Transformation.
+- Polynomial Features.
+- Feature Extraction.
+- Date Feature Extraction.
+- What Feature Selection is.
+- Filter Methods.
+- Wrapper Methods.
+- Embedded Methods.
+- Correlation Analysis.
+- Variance Threshold.
+- Recursive Feature Elimination.
+- Lasso Regression.
+- SelectKBest.
+- Principal Component Analysis.
+- Complete Feature Engineering Pipeline.
+- Real-world applications.
+- Machine Learning Interview Questions.
+
+### Key Takeaway
+
+Feature Engineering transforms raw data into meaningful features that help machine learning algorithms learn better patterns. Feature Selection identifies the most relevant features, while techniques such as encoding, scaling, imputation and PCA help prepare datasets for effective model training.
+
+---
+
+## Next Day: Day 16 – Unsupervised Learning and Clustering
+
+Topics:
+- What is Unsupervised Learning?
+- Supervised vs Unsupervised Learning.
+- Types of Unsupervised Learning.
+- What is Clustering?
+- K-Means Clustering.
+- How K-Means Works.
+- Choosing the Optimal K.
+- Elbow Method.
+- Silhouette Score.
+- Hierarchical Clustering.
+- Agglomerative Clustering.
+- Divisive Clustering.
+- Dendrogram.
+- DBSCAN.
+- Density-Based Clustering.
+- Gaussian Mixture Models (GMM).
+- Clustering Evaluation Metrics.
+- Practical Implementation.
+- Real-World Applications.
+- Interview Questions.
