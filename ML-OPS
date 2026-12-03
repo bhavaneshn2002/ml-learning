@@ -10201,3 +10201,895 @@ Topics:
 - Clustering Evaluation Metrics.
 - Practical Implementation.
 
+
+
+
+# Day 16 – Unsupervised Learning and Clustering
+
+## 1. What is Unsupervised Learning?
+
+Unsupervised Learning is a type of Machine Learning in which a model learns patterns, structures, and relationships from data without using predefined target labels.
+
+Unlike supervised learning, the dataset does not contain a target variable that tells the model the correct answer.
+
+The algorithm tries to discover hidden patterns and group similar data points together.
+
+**Example:**
+
+An e-commerce company has customer data containing:
+- Age
+- Annual income
+- Purchase frequency
+- Total spending
+
+The company does not know which customers belong to which group.
+
+Using clustering, the algorithm can automatically identify groups such as:
+- High-value customers
+- Budget-conscious customers
+- Frequent buyers
+- Occasional buyers
+
+## 2. Supervised Learning vs Unsupervised Learning
+
+| Supervised Learning | Unsupervised Learning |
+|---|---|
+| Uses labeled data | Uses unlabeled data |
+| Has input features and target labels | Uses input features without target labels |
+| Predicts known outcomes | Discovers hidden patterns |
+| Classification and Regression | Clustering and Dimensionality Reduction |
+| Example: House price prediction | Example: Customer segmentation |
+
+## 3. Types of Unsupervised Learning
+
+The main types of unsupervised learning are:
+
+**1. Clustering**
+
+Groups similar data points together.
+
+Examples:
+- Customer segmentation
+- Grouping news articles
+- Customer behavior analysis
+
+**2. Dimensionality Reduction**
+
+Reduces the number of features while preserving important information.
+
+Examples:
+- Principal Component Analysis (PCA)
+- t-SNE
+- UMAP
+
+**3. Association Rule Learning**
+
+Discovers relationships between items in datasets.
+
+Example:
+
+Customers who purchase bread and butter may also purchase milk.
+
+Common algorithms:
+- Apriori
+- FP-Growth
+
+## 4. What is Clustering?
+
+Clustering is an unsupervised learning technique that groups similar data points into clusters based on their characteristics.
+
+Data points within the same cluster should be more similar to each other than to points in other clusters.
+
+**Example:**
+
+A retail company wants to divide its customers into groups based on income and spending habits.
+
+The clustering algorithm may identify:
+- Cluster 1: High income, high spending
+- Cluster 2: High income, low spending
+- Cluster 3: Low income, high spending
+- Cluster 4: Low income, low spending
+
+Clustering does not automatically know what these groups mean. A human must interpret the resulting clusters.
+
+## 5. Types of Clustering Algorithms
+
+Common clustering algorithms include:
+
+1. K-Means Clustering
+2. Hierarchical Clustering
+3. DBSCAN
+4. Gaussian Mixture Models (GMM)
+
+Each algorithm uses a different approach to identify groups in data.
+
+## 6. K-Means Clustering
+
+K-Means is an unsupervised Machine Learning algorithm that divides a dataset into K clusters.
+
+Each cluster is represented by a center point called a **centroid**.
+
+The algorithm assigns each data point to the nearest centroid.
+
+**Objective:**
+
+K-Means tries to minimize the Within-Cluster Sum of Squares (WCSS), also called inertia.
+
+Mathematical representation:
+
+\[
+WCSS = \sum_{j=1}^{K}\sum_{x_i \in C_j}
+\|x_i-\mu_j\|^2
+\]
+
+Where:
+
+- K = Number of clusters
+- Cj = Cluster j
+- xi = Data point
+- μj = Centroid of cluster j
+
+The objective is to minimize the total squared distance between data points and their assigned centroids.
+
+## 7. How Does K-Means Work?
+
+K-Means follows these steps:
+
+1. Select the number of clusters K.
+2. Initialize K centroids.
+3. Calculate the distance between each data point and each centroid.
+4. Assign each data point to its nearest centroid.
+5. Recalculate the centroid of each cluster.
+6. Repeat the assignment and centroid update steps.
+7. Stop when the assignments or centroids no longer change significantly, or the iteration limit is reached.
+
+**Example:**
+
+Suppose we have customer data containing annual income and spending scores.
+
+K-Means can divide customers into three clusters:
+
+- Cluster 0: Low spending
+- Cluster 1: Medium spending
+- Cluster 2: High spending
+
+These labels are illustrative. Their actual meaning depends on the data and the cluster centers.
+
+## 8. Implementing K-Means Using Python
+
+First, import the required libraries.
+
+```python
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+```
+
+Generate sample data.
+
+```python
+X, y = make_blobs(
+    n_samples=300,
+    centers=3,
+    cluster_std=1.0,
+    random_state=42
+)
+```
+
+Scale the features.
+
+```python
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+```
+
+Create and train the K-Means model.
+
+```python
+kmeans = KMeans(
+    n_clusters=3,
+    random_state=42,
+    n_init=10
+)
+
+kmeans.fit(X_scaled)
+```
+
+Predict cluster assignments.
+
+```python
+labels = kmeans.labels_
+
+print(labels)
+```
+
+Visualize the clusters.
+
+```python
+plt.scatter(
+    X_scaled[:, 0],
+    X_scaled[:, 1],
+    c=labels,
+    cmap="viridis"
+)
+
+plt.scatter(
+    kmeans.cluster_centers_[:, 0],
+    kmeans.cluster_centers_[:, 1],
+    marker="X",
+    s=200,
+    color="red",
+    label="Centroids"
+)
+
+plt.title("K-Means Clustering")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.legend()
+plt.show()
+```
+
+## 9. Choosing the Optimal Number of Clusters (K)
+
+One of the main challenges in K-Means is deciding how many clusters should be created.
+
+For example:
+- Should we create 2 clusters?
+- Should we create 3 clusters?
+- Should we create 5 clusters?
+
+Two commonly used techniques are:
+
+1. Elbow Method
+2. Silhouette Score
+
+## 10. Elbow Method
+
+The Elbow Method helps identify a suitable number of clusters by measuring the inertia for different K values.
+
+**Inertia:**
+
+Inertia measures the sum of squared distances between data points and their assigned cluster centroids.
+
+As K increases, inertia generally decreases.
+
+However, increasing K indefinitely is not useful because too many clusters can make the grouping unnecessarily complex.
+
+The Elbow Method looks for a point where the reduction in inertia begins to slow down significantly.
+
+This point resembles an elbow.
+
+**Python Implementation:**
+
+```python
+inertia_values = []
+
+for k in range(1, 11):
+
+    model = KMeans(
+        n_clusters=k,
+        random_state=42,
+        n_init=10
+    )
+
+    model.fit(X_scaled)
+
+    inertia_values.append(model.inertia_)
+
+plt.plot(
+    range(1, 11),
+    inertia_values,
+    marker="o"
+)
+
+plt.title("Elbow Method")
+plt.xlabel("Number of Clusters (K)")
+plt.ylabel("Inertia")
+plt.show()
+```
+
+**Important:**
+
+The Elbow Method does not always produce a clear elbow. It is a useful guideline, not a guarantee of the best number of clusters.
+
+## 11. Silhouette Score
+
+The Silhouette Score measures how well each data point fits within its assigned cluster compared with other clusters.
+
+Its value ranges from -1 to +1.
+
+| Score | Interpretation |
+|---|---|
+| Close to +1 | Data points are well matched to their own clusters |
+| Around 0 | Clusters may overlap |
+| Close to -1 | Data points may be assigned to the wrong cluster |
+
+A higher average Silhouette Score generally indicates better-separated clusters.
+
+**Python Implementation:**
+
+```python
+from sklearn.metrics import silhouette_score
+
+for k in range(2, 11):
+
+    model = KMeans(
+        n_clusters=k,
+        random_state=42,
+        n_init=10
+    )
+
+    labels = model.fit_predict(X_scaled)
+
+    score = silhouette_score(
+        X_scaled,
+        labels
+    )
+
+    print(
+        f"K = {k}, Silhouette Score = {score:.4f}"
+    )
+```
+
+**Important:**
+
+The Silhouette Score should be interpreted alongside domain knowledge and the practical usefulness of the clusters.
+
+## 12. Hierarchical Clustering
+
+Hierarchical Clustering is an unsupervised learning algorithm that creates a hierarchy of clusters.
+
+Instead of directly selecting a fixed number of clusters, it builds a tree-like structure representing how data points or clusters are combined or divided.
+
+The resulting structure is visualized using a dendrogram.
+
+There are two main approaches:
+
+**1. Agglomerative Clustering**
+
+A bottom-up approach.
+
+- Initially, every data point is treated as an individual cluster.
+- The closest clusters are merged.
+- The process continues until the required grouping is achieved.
+
+**2. Divisive Clustering**
+
+A top-down approach.
+
+- Initially, all data points belong to one cluster.
+- The cluster is divided into smaller clusters.
+- The process continues until the desired grouping is achieved.
+
+## 13. Linkage Methods in Hierarchical Clustering
+
+Linkage determines how the distance between two clusters is calculated.
+
+Common linkage methods:
+
+| Linkage | Description |
+|---|---|
+| Single Linkage | Minimum distance between points in two clusters |
+| Complete Linkage | Maximum distance between points in two clusters |
+| Average Linkage | Average distance between points in two clusters |
+| Ward Linkage | Merges clusters to minimize the increase in within-cluster variance |
+
+The choice of linkage method can significantly affect the resulting clusters.
+
+## 14. Dendrogram
+
+A dendrogram is a tree-like diagram that represents the merging or splitting of clusters in hierarchical clustering.
+
+It helps visualize:
+- How clusters are formed.
+- Which data points are grouped together.
+- The distances at which clusters are merged.
+- Where a tree can be cut to obtain a chosen number of clusters.
+
+**Python Implementation:**
+
+```python
+import matplotlib.pyplot as plt
+
+from scipy.cluster.hierarchy import (
+    dendrogram,
+    linkage
+)
+
+Z = linkage(
+    X_scaled,
+    method="ward"
+)
+
+plt.figure(figsize=(10, 6))
+
+dendrogram(Z)
+
+plt.title("Hierarchical Clustering Dendrogram")
+plt.xlabel("Data Points")
+plt.ylabel("Distance")
+
+plt.show()
+```
+
+A horizontal cut across the dendrogram can determine the resulting clusters.
+
+## 15. Implementing Agglomerative Clustering
+
+```python
+from sklearn.cluster import AgglomerativeClustering
+
+model = AgglomerativeClustering(
+    n_clusters=3,
+    linkage="ward"
+)
+
+labels = model.fit_predict(X_scaled)
+
+print(labels)
+```
+
+Visualize the clusters.
+
+```python
+plt.scatter(
+    X_scaled[:, 0],
+    X_scaled[:, 1],
+    c=labels,
+    cmap="viridis"
+)
+
+plt.title("Agglomerative Clustering")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+
+plt.show()
+```
+
+## 16. DBSCAN (Density-Based Spatial Clustering of Applications with Noise)
+
+DBSCAN stands for Density-Based Spatial Clustering of Applications with Noise.
+
+It is a clustering algorithm that groups data points based on their density.
+
+Unlike K-Means, DBSCAN does not require the number of clusters to be specified in advance.
+
+It can also identify noise points and outliers.
+
+DBSCAN is particularly useful when clusters have irregular shapes.
+
+### Important DBSCAN Parameters
+
+**1. eps (Epsilon)**
+
+The maximum distance between two points for them to be considered neighbors.
+
+**2. min_samples**
+
+The minimum number of points required within the neighborhood of a point for it to be considered a core point.
+
+### Types of Points in DBSCAN
+
+**1. Core Point**
+
+A point that has at least min_samples points within its eps neighborhood, including itself.
+
+**2. Border Point**
+
+A point that does not meet the core-point density requirement but falls within the neighborhood of a core point.
+
+**3. Noise Point**
+
+A point that is neither a core point nor a border point.
+
+### Advantages of DBSCAN
+
+- Does not require specifying the number of clusters.
+- Can identify irregularly shaped clusters.
+- Detects noise and outliers.
+- Does not rely on cluster centroids.
+
+### Limitations of DBSCAN
+
+- Sensitive to eps and min_samples.
+- Can struggle when clusters have very different densities.
+- Distance calculations can become challenging in high-dimensional data.
+
+## 17. Implementing DBSCAN Using Python
+
+```python
+from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+dbscan = DBSCAN(
+    eps=0.5,
+    min_samples=5
+)
+
+labels = dbscan.fit_predict(X_scaled)
+
+print(labels)
+```
+
+Visualize the results.
+
+```python
+plt.scatter(
+    X_scaled[:, 0],
+    X_scaled[:, 1],
+    c=labels,
+    cmap="viridis"
+)
+
+plt.title("DBSCAN Clustering")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+
+plt.show()
+```
+
+**Important:**
+
+In DBSCAN, the label `-1` represents noise points that were not assigned to a cluster.
+
+The choice of eps depends on the scale of the features and the density of the dataset.
+
+## 18. Gaussian Mixture Models (GMM)
+
+Gaussian Mixture Models are probabilistic models used for clustering.
+
+GMM assumes that the dataset is generated from a mixture of multiple Gaussian distributions.
+
+Each Gaussian distribution represents a cluster.
+
+Unlike K-Means, which assigns each data point to exactly one cluster, GMM provides probabilities of belonging to different clusters.
+
+This is known as **soft clustering**.
+
+### K-Means vs GMM
+
+| K-Means | GMM |
+|---|---|
+| Hard clustering | Soft clustering |
+| Uses centroids | Uses Gaussian distributions |
+| Assigns one cluster per point | Calculates cluster membership probabilities |
+| Uses distance to centroids | Uses probability distributions |
+| Generally simpler | More flexible but computationally more demanding |
+
+### Implementing GMM
+
+```python
+from sklearn.mixture import GaussianMixture
+
+gmm = GaussianMixture(
+    n_components=3,
+    random_state=42
+)
+
+gmm.fit(X_scaled)
+
+labels = gmm.predict(X_scaled)
+
+print(labels)
+```
+
+Calculate cluster membership probabilities.
+
+```python
+probabilities = gmm.predict_proba(X_scaled)
+
+print(probabilities[:5])
+```
+
+Each row contains the probabilities that a data point belongs to each Gaussian component.
+
+## 19. Evaluation Metrics for Clustering
+
+Evaluating clustering is different from evaluating supervised learning because ground-truth labels are often unavailable.
+
+Common internal clustering metrics include:
+
+**1. Silhouette Score**
+
+Measures how well data points fit within their own clusters compared with other clusters.
+
+Higher is generally better.
+
+**2. Davies-Bouldin Index**
+
+Measures the average similarity between each cluster and its most similar cluster.
+
+Lower values generally indicate better-separated clusters.
+
+**3. Calinski-Harabasz Index**
+
+Measures the ratio of between-cluster dispersion to within-cluster dispersion.
+
+Higher values generally indicate better-defined clusters.
+
+### Python Implementation
+
+```python
+from sklearn.metrics import (
+    silhouette_score,
+    davies_bouldin_score,
+    calinski_harabasz_score
+)
+
+labels = kmeans.fit_predict(X_scaled)
+
+silhouette = silhouette_score(
+    X_scaled,
+    labels
+)
+
+davies = davies_bouldin_score(
+    X_scaled,
+    labels
+)
+
+calinski = calinski_harabasz_score(
+    X_scaled,
+    labels
+)
+
+print("Silhouette Score:", silhouette)
+print("Davies-Bouldin Index:", davies)
+print("Calinski-Harabasz Index:", calinski)
+```
+
+**Important:**
+
+These internal metrics evaluate cluster structure without requiring true labels. If ground-truth labels are available, external metrics such as Adjusted Rand Index (ARI) can also be used.
+
+## 20. Complete Clustering Workflow
+
+A typical clustering project follows these steps:
+
+1. Understand the business problem.
+2. Collect the dataset.
+3. Explore and understand the features.
+4. Handle missing values.
+5. Remove or investigate unsuitable features.
+6. Encode categorical variables when appropriate.
+7. Scale numerical features.
+8. Select a suitable clustering algorithm.
+9. Determine suitable hyperparameters.
+10. Train the clustering model.
+11. Evaluate the resulting clusters.
+12. Visualize and interpret the clusters.
+13. Communicate actionable business insights.
+
+**Example: Customer Segmentation**
+
+A retail company wants to identify customer groups.
+
+Possible features:
+- Annual income
+- Spending score
+- Purchase frequency
+- Average order value
+
+Possible algorithms:
+- K-Means
+- Hierarchical Clustering
+- DBSCAN
+- Gaussian Mixture Models
+
+Possible business applications:
+- Personalized marketing
+- Customer retention
+- Targeted promotions
+- Customer loyalty programs
+
+## 21. Real-World Applications of Clustering
+
+| Industry | Application |
+|---|---|
+| E-commerce | Customer segmentation |
+| Banking | Customer behavior analysis |
+| Healthcare | Patient grouping |
+| Marketing | Market segmentation |
+| Cybersecurity | Identifying unusual activity patterns |
+| Social Media | Grouping similar users |
+| Retail | Product grouping |
+| Transportation | Geographic demand analysis |
+
+## 22. Important Differences Between Clustering Algorithms
+
+| Algorithm | Main Idea | Requires Number of Clusters? | Main Advantage |
+|---|---|---|---|
+| K-Means | Distance to centroids | Yes | Simple and efficient |
+| Hierarchical | Builds a cluster hierarchy | Not necessarily; can choose a cut | Dendrogram visualization |
+| DBSCAN | Groups dense regions | No | Detects noise and irregular shapes |
+| GMM | Gaussian probability distributions | Yes, number of components | Soft clustering |
+
+## 23. Common Interview Questions and Answers
+
+**Q1. What is Unsupervised Learning?**
+
+Unsupervised Learning is a type of Machine Learning in which models discover hidden patterns and structures in unlabeled data.
+
+**Q2. What is clustering?**
+
+Clustering is an unsupervised learning technique that groups similar data points based on their characteristics.
+
+**Q3. What is K-Means?**
+
+K-Means is a clustering algorithm that divides data into K groups by assigning each data point to its nearest centroid.
+
+**Q4. What is a centroid?**
+
+A centroid is the center point representing a cluster in K-Means.
+
+**Q5. What is inertia in K-Means?**
+
+Inertia is the sum of squared distances between data points and their assigned cluster centroids.
+
+**Q6. What is the Elbow Method?**
+
+The Elbow Method helps estimate a suitable number of clusters by examining how inertia changes as K increases.
+
+**Q7. What is the Silhouette Score?**
+
+The Silhouette Score measures how well a data point fits into its own cluster compared with other clusters. It ranges from -1 to +1.
+
+**Q8. What is Hierarchical Clustering?**
+
+Hierarchical Clustering creates a hierarchy of clusters by repeatedly merging or splitting groups of data points.
+
+**Q9. What is a dendrogram?**
+
+A dendrogram is a tree-like visualization showing how clusters are merged or divided during hierarchical clustering.
+
+**Q10. What is DBSCAN?**
+
+DBSCAN is a density-based clustering algorithm that groups dense regions and identifies noise points.
+
+**Q11. What are eps and min_samples in DBSCAN?**
+
+- eps defines the neighborhood radius.
+- min_samples specifies the minimum number of points needed in that neighborhood for a point to qualify as a core point.
+
+**Q12. What is a noise point in DBSCAN?**
+
+A noise point is a data point that does not belong to any identified cluster. Scikit-learn represents it using the label -1.
+
+**Q13. What is Gaussian Mixture Model?**
+
+GMM is a probabilistic clustering model that represents data as a mixture of Gaussian distributions.
+
+**Q14. What is the difference between K-Means and DBSCAN?**
+
+K-Means uses centroids and requires the number of clusters to be specified. DBSCAN uses density and can identify noise points without specifying the number of clusters.
+
+**Q15. Why is feature scaling important in clustering?**
+
+Many clustering algorithms rely on distance calculations. Features with larger numerical scales can dominate these calculations, so scaling helps prevent this problem.
+
+**Q16. Can clustering be used for customer segmentation?**
+
+Yes. Clustering can group customers based on their purchasing behavior, income, spending patterns, and other characteristics.
+
+## 24. Practical Exercises
+
+**Exercise 1: K-Means Clustering**
+
+- Generate a dataset using `make_blobs()`.
+- Apply StandardScaler.
+- Train K-Means with K = 3.
+- Visualize the clusters.
+- Display the cluster centroids.
+
+**Exercise 2: Find the Optimal K**
+
+- Train K-Means for K values from 1 to 10.
+- Calculate inertia for each K.
+- Plot the Elbow Method.
+- Calculate the Silhouette Score for K values from 2 to 10.
+- Compare the results.
+
+**Exercise 3: Hierarchical Clustering**
+
+- Apply Agglomerative Clustering.
+- Generate a dendrogram.
+- Experiment with different linkage methods.
+- Compare the resulting clusters.
+
+**Exercise 4: DBSCAN**
+
+- Apply DBSCAN to a sample dataset.
+- Experiment with different eps values.
+- Change min_samples.
+- Identify noise points.
+- Compare the results with K-Means.
+
+**Exercise 5: Customer Segmentation Project**
+
+Find a customer dataset and perform segmentation using:
+- K-Means
+- Hierarchical Clustering
+- DBSCAN
+
+Compare the results and explain which algorithm is more suitable for the dataset.
+
+## 25. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Unsupervised Learning | Learning patterns from unlabeled data |
+| Clustering | Grouping similar data points |
+| K-Means | Centroid-based clustering |
+| Centroid | Center of a cluster |
+| Inertia | Sum of squared distances to centroids |
+| Elbow Method | Technique for estimating K |
+| Silhouette Score | Measures cluster separation and cohesion |
+| Hierarchical Clustering | Creates a hierarchy of clusters |
+| Agglomerative | Bottom-up clustering |
+| Divisive | Top-down clustering |
+| Dendrogram | Tree visualization of hierarchical clusters |
+| DBSCAN | Density-based clustering |
+| eps | DBSCAN neighborhood radius |
+| min_samples | Minimum density requirement for a core point |
+| Noise Point | Unassigned point in DBSCAN |
+| GMM | Probabilistic clustering model |
+| Soft Clustering | Assigns membership probabilities |
+| StandardScaler | Standardizes numerical features |
+
+## 26. Day 16 Summary
+
+Today, I learned:
+
+- What Unsupervised Learning is.
+- Difference between Supervised and Unsupervised Learning.
+- Different types of Unsupervised Learning.
+- What clustering is and why it is useful.
+- How K-Means works.
+- How to choose the number of clusters.
+- Elbow Method and Silhouette Score.
+- Hierarchical Clustering.
+- Agglomerative and Divisive Clustering.
+- Dendrogram and Linkage Methods.
+- DBSCAN and its parameters.
+- Gaussian Mixture Models.
+- Clustering evaluation metrics.
+- Real-world applications of clustering.
+- Practical implementation using Python and Scikit-learn.
+
+**Key Takeaway:**
+
+Unsupervised Learning helps discover hidden patterns in unlabeled datasets. Clustering algorithms such as K-Means, Hierarchical Clustering, DBSCAN, and GMM can solve real-world problems such as customer segmentation, behavioral analysis, and pattern discovery.
+
+---
+
+## Next Day – Day 17: Dimensionality Reduction (PCA, t-SNE and UMAP)
+
+Topics to cover:
+
+1. What is Dimensionality Reduction?
+2. Why Dimensionality Reduction is Important.
+3. Curse of Dimensionality.
+4. Feature Selection vs Feature Extraction.
+5. Principal Component Analysis (PCA).
+6. How PCA Works.
+7. Covariance Matrix.
+8. Eigenvalues and Eigenvectors.
+9. Explained Variance Ratio.
+10. Implementing PCA Using Scikit-learn.
+11. Visualizing High-Dimensional Data.
+12. t-SNE (t-Distributed Stochastic Neighbor Embedding).
+13. UMAP (Uniform Manifold Approximation and Projection).
+14. PCA vs t-SNE vs UMAP.
+15. Real-World Applications.
+16. Practical Exercises.
+17. Interview Questions.
+
