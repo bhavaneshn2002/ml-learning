@@ -11910,3 +11910,857 @@ Topics to cover:
 16. Practical Implementation Using Python.
 17. Real-World Applications.
 18. Interview Questions.
+
+
+
+# Day 18 – Anomaly Detection and Outlier Detection
+
+## 1. What is Anomaly Detection?
+
+Anomaly Detection is a Machine Learning technique used to identify data points, observations, or patterns that differ significantly from normal behavior.
+
+These unusual observations are called anomalies or outliers.
+
+Anomaly Detection is commonly used when identifying unusual activities is more important than predicting a specific target value.
+
+**Example:**
+
+A bank monitors customer transactions.
+
+Most customers make transactions between €10 and €500.
+
+Suddenly, a customer makes a transaction worth €10,000 from an unusual location.
+
+The transaction may be identified as an anomaly and flagged for further investigation.
+
+Other examples:
+- Unusual credit card transactions.
+- Suspicious login attempts.
+- Abnormal network traffic.
+- Unexpected machine sensor readings.
+- Unusual patient health measurements.
+
+## 2. What are Outliers?
+
+An outlier is an observation that differs significantly from the majority of observations in a dataset.
+
+**Example:**
+
+Consider the following dataset representing salaries:
+
+```python
+salaries = [25000, 27000, 28000, 30000, 32000, 35000, 200000]
+```
+
+Most salaries are between €25,000 and €35,000.
+
+The value €200,000 is significantly higher than the other observations.
+
+It may be considered an outlier depending on the context.
+
+**Important:**
+
+Not every outlier is an error. Some outliers represent valid but unusual observations.
+
+Before removing an outlier, understand why it exists.
+
+## 3. Normal Data vs Anomalous Data
+
+| Normal Data | Anomalous Data |
+|---|---|
+| Follows expected patterns | Deviates from expected patterns |
+| Commonly observed | Relatively unusual |
+| Usually represents normal behavior | May indicate an error or suspicious activity |
+| Example: Regular transactions | Example: Unusual transaction amount |
+
+## 4. Types of Anomalies
+
+There are three major types of anomalies.
+
+### 1. Point Anomalies
+
+A single observation significantly differs from the rest of the dataset.
+
+Example:
+
+Most transactions are below €500, but one transaction is €50,000.
+
+### 2. Contextual Anomalies
+
+An observation is unusual only in a particular context.
+
+Example:
+
+A temperature of 35°C may be normal during summer but unusual during winter.
+
+### 3. Collective Anomalies
+
+A group of observations is unusual when considered together, even if individual observations appear normal.
+
+Example:
+
+A large number of small transactions occurring within a very short period may indicate suspicious activity.
+
+## 5. Types of Anomaly Detection Techniques
+
+Common anomaly detection approaches include:
+
+1. Statistical Methods
+2. Distance-Based Methods
+3. Density-Based Methods
+4. Isolation-Based Methods
+5. Machine Learning Methods
+
+Popular algorithms include:
+
+- Z-Score
+- Interquartile Range (IQR)
+- Isolation Forest
+- One-Class SVM
+- Local Outlier Factor (LOF)
+- DBSCAN
+
+## 6. Statistical Methods for Outlier Detection
+
+Statistical methods identify observations that are unusually far from the expected distribution of the data.
+
+Two commonly used techniques are:
+
+1. Z-Score Method
+2. Interquartile Range (IQR) Method
+
+## 7. Z-Score Method
+
+The Z-Score measures how many standard deviations an observation is away from the mean.
+
+Mathematical formula:
+
+\[
+Z = \frac{X-\mu}{\sigma}
+\]
+
+Where:
+
+- X = Individual observation
+- μ = Mean of the dataset
+- σ = Standard deviation
+
+**Interpretation:**
+
+- Z = 0: Observation equals the mean.
+- Z = 1: Observation is one standard deviation above the mean.
+- Z = -1: Observation is one standard deviation below the mean.
+- |Z| greater than 3: Often treated as a potential outlier under an approximately normal distribution.
+
+### Python Implementation
+
+```python
+import numpy as np
+from scipy import stats
+
+data = np.array([
+    10, 12, 11, 13, 12, 14, 15, 11, 100
+])
+
+z_scores = stats.zscore(data)
+
+outliers = data[np.abs(z_scores) > 3]
+
+print("Z-Scores:", z_scores)
+print("Potential Outliers:", outliers)
+```
+
+**Important:**
+
+The Z-Score method works best when the data distribution is reasonably close to normal. It can be sensitive to extreme observations because the mean and standard deviation are themselves affected by outliers.
+
+## 8. Interquartile Range (IQR) Method
+
+The Interquartile Range (IQR) measures the spread of the middle 50% of observations.
+
+Formula:
+
+\[
+IQR = Q3-Q1
+\]
+
+Where:
+
+- Q1 = First quartile (25th percentile).
+- Q3 = Third quartile (75th percentile).
+
+Potential outlier boundaries:
+
+\[
+Lower\ Bound = Q1-1.5 \times IQR
+\]
+
+\[
+Upper\ Bound = Q3+1.5 \times IQR
+\]
+
+Values outside these boundaries are potential outliers.
+
+### Python Implementation
+
+```python
+import numpy as np
+
+data = np.array([
+    10, 12, 11, 13, 12, 14, 15, 11, 100
+])
+
+Q1 = np.percentile(data, 25)
+
+Q3 = np.percentile(data, 75)
+
+IQR = Q3 - Q1
+
+lower_bound = Q1 - 1.5 * IQR
+
+upper_bound = Q3 + 1.5 * IQR
+
+outliers = data[
+    (data < lower_bound) |
+    (data > upper_bound)
+]
+
+print("Q1:", Q1)
+print("Q3:", Q3)
+print("IQR:", IQR)
+print("Lower Bound:", lower_bound)
+print("Upper Bound:", upper_bound)
+print("Potential Outliers:", outliers)
+```
+
+### Z-Score vs IQR
+
+| Z-Score | IQR |
+|---|---|
+| Uses mean and standard deviation | Uses quartiles |
+| More sensitive to extreme values | More robust to extreme values |
+| Commonly used for approximately normal data | Useful for skewed distributions too |
+| Uses standard deviation thresholds | Uses 1.5 × IQR boundaries |
+
+## 9. Isolation Forest
+
+Isolation Forest is an unsupervised anomaly detection algorithm that identifies anomalies by isolating observations.
+
+The main idea is that anomalies are generally easier to isolate than normal observations.
+
+The algorithm creates random decision trees.
+
+Anomalies often require fewer splits to become isolated.
+
+**How Isolation Forest Works:**
+
+1. Select a random feature.
+2. Select a random split value.
+3. Divide the observations into groups.
+4. Repeat the splitting process.
+5. Calculate how easily each observation can be isolated.
+6. Identify observations with unusually short isolation paths.
+
+Observations that are isolated more easily are more likely to be anomalies.
+
+### Advantages
+
+- Effective for large datasets.
+- Does not require predefined anomaly labels.
+- Can handle multiple numerical features.
+- Useful for high-dimensional anomaly detection.
+
+### Limitations
+
+- Results depend on parameters and data characteristics.
+- May require tuning for complex datasets.
+- Anomaly scores do not automatically explain why a point is abnormal.
+
+### Python Implementation
+
+```python
+import numpy as np
+
+from sklearn.ensemble import IsolationForest
+
+data = np.array([
+    [10],
+    [12],
+    [11],
+    [13],
+    [12],
+    [14],
+    [15],
+    [11],
+    [100],
+    [105]
+])
+
+model = IsolationForest(
+    contamination=0.2,
+    random_state=42
+)
+
+model.fit(data)
+
+predictions = model.predict(data)
+
+print(predictions)
+```
+
+**Understanding Predictions:**
+
+- `1` = Normal observation.
+- `-1` = Anomaly.
+
+Extract anomalous observations:
+
+```python
+outliers = data[predictions == -1]
+
+print("Anomalies:")
+print(outliers)
+```
+
+**Important Parameter:**
+
+`contamination` estimates the proportion of anomalies expected in the dataset. It can affect the decision threshold and should be selected carefully.
+
+## 10. One-Class SVM
+
+One-Class Support Vector Machine is an unsupervised or one-class learning algorithm used to identify observations that differ from the main distribution of training data.
+
+It learns a boundary around normal observations.
+
+Points outside that boundary are classified as anomalies.
+
+**How One-Class SVM Works:**
+
+1. Train the model using mostly normal observations.
+2. Learn a boundary around the normal data.
+3. Identify observations outside the learned boundary.
+4. Classify unusual observations as anomalies.
+
+### Important Parameters
+
+**1. kernel**
+
+Defines the type of transformation used by the algorithm.
+
+Common options:
+- Linear
+- RBF
+- Polynomial
+
+**2. nu**
+
+Controls an upper bound on the fraction of training errors and a lower bound on the fraction of support vectors.
+
+### Python Implementation
+
+```python
+import numpy as np
+
+from sklearn.svm import OneClassSVM
+from sklearn.preprocessing import StandardScaler
+
+data = np.array([
+    [10, 20],
+    [11, 21],
+    [12, 22],
+    [10, 19],
+    [13, 23],
+    [11, 20],
+    [100, 200]
+])
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(data)
+
+model = OneClassSVM(
+    kernel="rbf",
+    nu=0.1,
+    gamma="scale"
+)
+
+model.fit(X_scaled)
+
+predictions = model.predict(X_scaled)
+
+print(predictions)
+```
+
+**Interpretation:**
+
+- `1` = Normal observation.
+- `-1` = Anomaly.
+
+**Important:**
+
+One-Class SVM can be sensitive to feature scaling and parameter choices. It is often more practical for smaller or moderate-sized datasets than extremely large datasets.
+
+## 11. Local Outlier Factor (LOF)
+
+Local Outlier Factor is an anomaly detection algorithm that identifies observations with significantly lower local density than their neighboring observations.
+
+In simple terms, it compares how densely a point is surrounded by other points.
+
+If a point has much lower local density than its neighbors, it may be an anomaly.
+
+**Example:**
+
+Imagine a dataset containing customer purchase amounts.
+
+Most customers in a particular group make purchases around €100.
+
+One customer makes purchases around €1,000.
+
+The observation may be identified as an anomaly relative to its local neighborhood.
+
+### Important Parameter
+
+`n_neighbors` determines the number of neighboring points used to estimate local density.
+
+### Python Implementation
+
+```python
+import numpy as np
+
+from sklearn.neighbors import LocalOutlierFactor
+from sklearn.preprocessing import StandardScaler
+
+data = np.array([
+    [10, 20],
+    [11, 21],
+    [12, 22],
+    [10, 19],
+    [13, 23],
+    [11, 20],
+    [100, 200]
+])
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(data)
+
+model = LocalOutlierFactor(
+    n_neighbors=3,
+    contamination=0.1
+)
+
+predictions = model.fit_predict(X_scaled)
+
+print(predictions)
+```
+
+**Interpretation:**
+
+- `1` = Normal observation.
+- `-1` = Outlier.
+
+**Important:**
+
+By default, Local Outlier Factor is designed for outlier detection on the fitted dataset. For scoring new, unseen observations, use `novelty=True` and follow its prediction workflow.
+
+## 12. DBSCAN for Noise Detection
+
+DBSCAN is a density-based clustering algorithm that can identify noise points.
+
+It groups dense regions into clusters and labels points that do not belong to any cluster as noise.
+
+In Scikit-learn:
+
+- Cluster labels are non-negative integers.
+- `-1` represents noise.
+
+### Python Implementation
+
+```python
+import numpy as np
+
+from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import StandardScaler
+
+data = np.array([
+    [10, 20],
+    [11, 21],
+    [12, 22],
+    [10, 19],
+    [13, 23],
+    [11, 20],
+    [100, 200]
+])
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(data)
+
+model = DBSCAN(
+    eps=0.8,
+    min_samples=2
+)
+
+labels = model.fit_predict(X_scaled)
+
+print("Cluster Labels:", labels)
+
+noise_points = data[labels == -1]
+
+print("Noise Points:")
+print(noise_points)
+```
+
+**Important:**
+
+DBSCAN is primarily a clustering algorithm. Its noise labels can be useful for anomaly detection, but not every noise point is necessarily a meaningful anomaly.
+
+## 13. Comparison of Anomaly Detection Algorithms
+
+| Algorithm | Main Idea | Important Advantage |
+|---|---|---|
+| Z-Score | Distance from mean in standard deviations | Simple statistical approach |
+| IQR | Quartile-based boundaries | Robust to extreme values |
+| Isolation Forest | Isolates observations using random trees | Efficient for many datasets |
+| One-Class SVM | Learns a boundary around normal data | Can model nonlinear boundaries |
+| LOF | Compares local density | Detects local anomalies |
+| DBSCAN | Identifies low-density noise points | Detects irregularly shaped clusters |
+
+## 14. Anomaly Detection Evaluation Metrics
+
+Evaluating anomaly detection can be challenging because anomaly labels are often unavailable.
+
+When labeled data exists, we can use classification metrics.
+
+### 1. Precision
+
+Precision measures how many observations predicted as anomalies are actually anomalies.
+
+\[
+Precision = \frac{TP}{TP+FP}
+\]
+
+### 2. Recall
+
+Recall measures how many actual anomalies were successfully identified.
+
+\[
+Recall = \frac{TP}{TP+FN}
+\]
+
+### 3. F1-Score
+
+F1-Score is the harmonic mean of precision and recall.
+
+\[
+F1 = 2 \times
+\frac{Precision \times Recall}
+{Precision+Recall}
+\]
+
+### 4. ROC-AUC
+
+ROC-AUC measures the ability of a model to distinguish between normal and anomalous observations across different thresholds.
+
+For highly imbalanced anomaly detection datasets, the Precision-Recall curve and Average Precision are often especially informative.
+
+### Python Implementation
+
+```python
+from sklearn.metrics import (
+    precision_score,
+    recall_score,
+    f1_score,
+    classification_report
+)
+
+# Example ground-truth labels:
+# 0 = Normal
+# 1 = Anomaly
+
+y_true = [0, 0, 0, 1, 1, 0, 1, 0]
+
+# Example predicted labels:
+y_pred = [0, 0, 0, 1, 0, 0, 1, 1]
+
+print(
+    "Precision:",
+    precision_score(y_true, y_pred)
+)
+
+print(
+    "Recall:",
+    recall_score(y_true, y_pred)
+)
+
+print(
+    "F1 Score:",
+    f1_score(y_true, y_pred)
+)
+
+print(
+    classification_report(y_true, y_pred)
+)
+```
+
+**Important:**
+
+The labels used by anomaly detection algorithms may be `1` for normal and `-1` for anomalies. Convert them to the same convention as your ground-truth labels before calculating evaluation metrics.
+
+## 15. Complete Anomaly Detection Workflow
+
+A typical anomaly detection project follows these steps:
+
+1. Understand the business problem.
+2. Collect the dataset.
+3. Explore the data using EDA.
+4. Handle missing values.
+5. Identify relevant features.
+6. Scale numerical features when appropriate.
+7. Understand normal behavior.
+8. Select an anomaly detection algorithm.
+9. Train the model.
+10. Generate anomaly predictions or scores.
+11. Evaluate the results when labels are available.
+12. Investigate identified anomalies.
+13. Deploy and monitor the solution.
+
+**Example: Credit Card Fraud Detection**
+
+A bank wants to identify suspicious transactions.
+
+Possible features:
+- Transaction amount.
+- Transaction time.
+- Transaction location.
+- Transaction frequency.
+- Merchant category.
+
+Possible algorithms:
+- Isolation Forest.
+- One-Class SVM.
+- Local Outlier Factor.
+
+Possible outcomes:
+- Flag suspicious transactions.
+- Send alerts for investigation.
+- Identify unusual spending behavior.
+- Support fraud prevention teams.
+
+## 16. Real-World Applications of Anomaly Detection
+
+| Industry | Application |
+|---|---|
+| Banking | Credit card fraud detection |
+| Cybersecurity | Suspicious network activity |
+| Healthcare | Unusual patient measurements |
+| Manufacturing | Equipment failure detection |
+| E-commerce | Suspicious purchase patterns |
+| Finance | Unusual financial transactions |
+| Telecommunications | Network fault detection |
+| Transportation | Abnormal vehicle sensor readings |
+
+## 17. Common Mistakes in Anomaly Detection
+
+1. Automatically removing every outlier.
+2. Ignoring the business context of an unusual observation.
+3. Applying distance-based algorithms without considering feature scaling.
+4. Choosing contamination without understanding the dataset.
+5. Ignoring class imbalance.
+6. Evaluating a model using accuracy alone.
+7. Assuming every flagged observation is fraudulent.
+8. Ignoring false positives.
+9. Training and evaluating with inconsistent label conventions.
+10. Using training data for evaluation without considering overfitting.
+
+**Best Practice:**
+
+Treat anomaly detection as a decision-support system. Investigate flagged observations before taking action, especially in banking, healthcare, and cybersecurity.
+
+## 18. Common Interview Questions and Answers
+
+**Q1. What is Anomaly Detection?**
+
+Anomaly Detection is a Machine Learning technique used to identify observations that significantly differ from normal patterns in a dataset.
+
+**Q2. What is an outlier?**
+
+An outlier is an observation that differs significantly from most other observations.
+
+**Q3. What are the three types of anomalies?**
+
+- Point anomalies.
+- Contextual anomalies.
+- Collective anomalies.
+
+**Q4. What is the Z-Score method?**
+
+The Z-Score method measures how many standard deviations an observation is away from the mean.
+
+**Q5. What is IQR?**
+
+IQR stands for Interquartile Range. It measures the spread of the middle 50% of observations and can help identify potential outliers.
+
+**Q6. What is Isolation Forest?**
+
+Isolation Forest is an anomaly detection algorithm that identifies unusual observations by isolating them using random decision trees.
+
+**Q7. How does Isolation Forest identify anomalies?**
+
+Anomalies are generally easier to isolate than normal observations, so they tend to have shorter isolation paths.
+
+**Q8. What is One-Class SVM?**
+
+One-Class SVM learns a boundary around normal observations and identifies points outside the boundary as potential anomalies.
+
+**Q9. What is Local Outlier Factor?**
+
+LOF detects anomalies by comparing the local density of a data point with the local densities of its neighbors.
+
+**Q10. What is the difference between Isolation Forest and LOF?**
+
+Isolation Forest uses random partitioning to isolate unusual observations, whereas LOF compares local densities.
+
+**Q11. Can DBSCAN detect anomalies?**
+
+Yes. DBSCAN identifies points that do not belong to dense clusters as noise, represented by the label -1.
+
+**Q12. What is contamination in Isolation Forest?**
+
+Contamination is an estimate of the proportion of anomalies in the dataset and helps determine the decision threshold.
+
+**Q13. Why is feature scaling important?**
+
+Feature scaling is important for algorithms that rely on distances or geometric boundaries, such as LOF and One-Class SVM.
+
+**Q14. What is the difference between anomaly detection and classification?**
+
+Classification learns to predict predefined classes using labeled data. Anomaly detection identifies unusual observations, often without predefined anomaly labels.
+
+**Q15. Which evaluation metrics are useful for anomaly detection?**
+
+Precision, Recall, F1-Score, ROC-AUC, and Average Precision are useful when labeled data is available.
+
+## 19. Practical Exercises
+
+### Exercise 1: Z-Score Outlier Detection
+
+- Create a numerical dataset.
+- Calculate the mean and standard deviation.
+- Calculate Z-Scores.
+- Identify potential outliers.
+- Visualize the distribution.
+
+### Exercise 2: IQR Outlier Detection
+
+- Create a dataset containing unusual values.
+- Calculate Q1 and Q3.
+- Calculate IQR.
+- Identify lower and upper boundaries.
+- Detect potential outliers using the IQR method.
+
+### Exercise 3: Isolation Forest
+
+- Generate synthetic data using `make_blobs()`.
+- Add some unusual observations.
+- Train an Isolation Forest model.
+- Predict anomalies.
+- Visualize normal and anomalous observations.
+
+### Exercise 4: Compare Anomaly Detection Algorithms
+
+Apply the following algorithms to the same dataset:
+
+- Isolation Forest.
+- One-Class SVM.
+- Local Outlier Factor.
+- DBSCAN.
+
+Compare their predictions and investigate why their results differ.
+
+### Exercise 5: Mini Project – Credit Card Anomaly Detection
+
+Find a publicly available transaction dataset.
+
+Your tasks:
+
+1. Load the dataset using Pandas.
+2. Perform exploratory data analysis.
+3. Examine the distribution of transaction amounts.
+4. Handle missing values.
+5. Scale relevant features.
+6. Apply Isolation Forest.
+7. Identify potential anomalies.
+8. Evaluate using precision, recall, and F1-Score if ground-truth labels are available.
+9. Analyze false positives and false negatives.
+10. Write a short conclusion.
+
+## 20. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Anomaly Detection | Identifying unusual observations |
+| Outlier | Observation that differs significantly from others |
+| Point Anomaly | Individual unusual observation |
+| Contextual Anomaly | Unusual observation in a specific context |
+| Collective Anomaly | Unusual group or sequence of observations |
+| Z-Score | Distance from mean in standard deviations |
+| IQR | Difference between third and first quartiles |
+| Isolation Forest | Random-tree-based anomaly detection |
+| One-Class SVM | Learns a boundary around normal data |
+| LOF | Detects points with unusual local density |
+| DBSCAN | Density-based clustering and noise detection |
+| Contamination | Estimated anomaly proportion |
+| Precision | Correct anomaly predictions among flagged observations |
+| Recall | Actual anomalies successfully identified |
+| F1-Score | Harmonic mean of precision and recall |
+| False Positive | Normal observation incorrectly flagged |
+| False Negative | Anomaly incorrectly classified as normal |
+
+## 21. Day 18 Summary
+
+Today, I learned:
+
+- What Anomaly Detection is.
+- Difference between normal data and anomalous data.
+- Different types of anomalies.
+- Statistical outlier detection.
+- Z-Score Method.
+- Interquartile Range (IQR).
+- Isolation Forest.
+- One-Class SVM.
+- Local Outlier Factor (LOF).
+- DBSCAN for noise detection.
+- Anomaly detection evaluation metrics.
+- Precision, Recall, and F1-Score.
+- Real-world applications.
+- Practical implementation using Python and Scikit-learn.
+
+**Key Takeaway:**
+
+Anomaly Detection helps identify unusual behavior and potentially suspicious observations in datasets. Techniques such as Isolation Forest, One-Class SVM, LOF, and statistical methods are widely useful in fraud detection, cybersecurity, healthcare, and predictive maintenance.
+
+---
+
+## Next Day – Day 19: Recommendation Systems
+
+Topics to cover:
+
+1. What is a Recommendation System?
+2. Types of Recommendation Systems.
+3. Content-Based Filtering.
+4. Collaborative Filtering.
+5. User-Based Collaborative Filtering.
+6. Item-Based Collaborative Filtering.
+7. Matrix Factorization.
+8. User-Item Interaction Matrix.
+9. Cosine Similarity.
+10. Euclidean Distance.
+11. Singular Value Decomposition (SVD).
+12. Cold Start Problem.
+13. Popularity-Based Recommendation.
+14. Hybrid Recommendation Systems.
+15. Recommendation Evaluation Metrics.
+16. Implementing a Recommendation System Using Python.
+17. Real-World Applications.
+18. Interview Questions.
