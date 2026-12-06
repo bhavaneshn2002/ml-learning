@@ -12767,3 +12767,999 @@ Topics to cover:
 18. Interview Questions.
 
 
+
+
+
+
+# Day 19 – Recommendation Systems
+
+## 1. What is a Recommendation System?
+
+A Recommendation System is a type of information-filtering system that suggests relevant products, services, movies, music, or content to users based on their interests, preferences, and behavior.
+
+Recommendation systems analyze user data and identify items that a user may find interesting.
+
+**Examples:**
+
+- Netflix recommends movies and TV shows.
+- Amazon recommends products.
+- Spotify recommends songs and playlists.
+- YouTube recommends videos.
+- Instagram recommends posts and reels.
+
+**Example:**
+
+Suppose a user frequently watches action and science-fiction movies.
+
+A recommendation system analyzes the user's viewing history and recommends other movies with similar characteristics or movies enjoyed by users with similar preferences.
+
+## 2. Why are Recommendation Systems Important?
+
+Recommendation systems help businesses:
+
+1. Improve user experience.
+2. Increase customer engagement.
+3. Personalize content.
+4. Increase product sales.
+5. Improve customer retention.
+6. Help users discover relevant products and services.
+7. Reduce the time required to find interesting content.
+
+**Real-world example:**
+
+When you purchase a laptop on Amazon, the platform may recommend:
+
+- Laptop accessories.
+- Wireless mouse.
+- Keyboard.
+- Laptop bags.
+- External storage devices.
+
+These recommendations help users discover related products.
+
+## 3. Types of Recommendation Systems
+
+There are several approaches to building recommendation systems.
+
+The most common types are:
+
+1. Content-Based Filtering.
+2. Collaborative Filtering.
+3. Hybrid Recommendation Systems.
+4. Popularity-Based Recommendation Systems.
+
+Each approach uses different information to generate recommendations.
+
+## 4. Content-Based Filtering
+
+Content-Based Filtering recommends items based on their characteristics and the user's previous preferences.
+
+It analyzes item features and identifies other items with similar characteristics.
+
+**Example: Movie Recommendation**
+
+Suppose a user likes:
+
+- Interstellar
+- The Martian
+- Inception
+
+The system analyzes their characteristics:
+
+- Genre: Science Fiction.
+- Themes: Space, technology, exploration.
+- Keywords: Future, science, adventure.
+
+It recommends other movies with similar characteristics.
+
+### How Content-Based Filtering Works
+
+1. Collect item information.
+2. Extract item features.
+3. Build a user preference profile.
+4. Compare item characteristics with user preferences.
+5. Recommend the most similar items.
+
+### Advantages
+
+- Does not require data from other users.
+- Can recommend new items if their features are available.
+- Provides personalized recommendations.
+- Recommendations can be explained using item characteristics.
+
+### Limitations
+
+- May recommend only items similar to previous interests.
+- Can create a filter bubble.
+- Requires meaningful item features.
+- May struggle to recommend completely different content.
+
+## 5. Implementing Content-Based Filtering Using Python
+
+Let's build a simple movie recommendation system using movie genres.
+
+### Step 1: Import Libraries
+
+```python
+import pandas as pd
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+```
+
+### Step 2: Create a Movie Dataset
+
+```python
+movies = {
+    "title": [
+        "Interstellar",
+        "The Martian",
+        "Inception",
+        "Titanic",
+        "The Dark Knight",
+        "Gravity"
+    ],
+
+    "genre": [
+        "science fiction space adventure",
+        "science fiction space survival",
+        "science fiction action thriller",
+        "romance drama",
+        "action crime thriller",
+        "science fiction space survival"
+    ]
+}
+
+df = pd.DataFrame(movies)
+
+print(df)
+```
+
+### Step 3: Convert Text into Numerical Features
+
+Machine Learning algorithms cannot directly calculate similarity between ordinary text descriptions.
+
+We can use TF-IDF to convert text into numerical feature vectors.
+
+```python
+tfidf = TfidfVectorizer()
+
+tfidf_matrix = tfidf.fit_transform(
+    df["genre"]
+)
+
+print(tfidf_matrix.shape)
+```
+
+TF-IDF stands for Term Frequency-Inverse Document Frequency.
+
+It assigns weights to words based on their frequency and how informative they are across the collection of documents.
+
+### Step 4: Calculate Cosine Similarity
+
+```python
+similarity = cosine_similarity(
+    tfidf_matrix,
+    tfidf_matrix
+)
+
+print(similarity)
+```
+
+Cosine Similarity measures how similar two feature vectors are based on the angle between them.
+
+### Step 5: Build a Recommendation Function
+
+```python
+def recommend_movies(movie_name, top_n=3):
+
+    if movie_name not in df["title"].values:
+        return "Movie not found"
+
+    index = df[
+        df["title"] == movie_name
+    ].index[0]
+
+    scores = list(
+        enumerate(similarity[index])
+    )
+
+    scores = sorted(
+        scores,
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    scores = [
+        item for item in scores
+        if item[0] != index
+    ]
+
+    recommendations = []
+
+    for movie_index, score in scores[:top_n]:
+
+        recommendations.append({
+            "Movie": df.iloc[movie_index]["title"],
+            "Similarity": round(score, 3)
+        })
+
+    return pd.DataFrame(recommendations)
+```
+
+### Step 6: Generate Recommendations
+
+```python
+recommendations = recommend_movies(
+    "Interstellar",
+    top_n=3
+)
+
+print(recommendations)
+```
+
+The system recommends movies based on similarity between their genre descriptions.
+
+**Important:** This is a simple demonstration. A production movie recommendation system would normally use richer information, such as descriptions, actors, directors, tags, user feedback, and viewing behavior.
+
+## 6. Collaborative Filtering
+
+Collaborative Filtering recommends items based on the preferences and behavior of multiple users.
+
+Instead of focusing only on item characteristics, it identifies patterns in user-item interactions.
+
+**Example:**
+
+Suppose:
+
+- User A likes Interstellar and Inception.
+- User B likes Interstellar and The Martian.
+- User C likes Inception and The Dark Knight.
+
+If User A and User C have similar preferences, the system may recommend The Dark Knight to User A.
+
+The idea is that users with similar interests may enjoy similar items.
+
+### How Collaborative Filtering Works
+
+1. Collect user-item interactions.
+2. Build a user-item interaction matrix.
+3. Identify similar users or similar items.
+4. Calculate recommendations.
+5. Rank items based on predicted user interest.
+
+### Advantages
+
+- Does not require detailed item descriptions.
+- Can discover unexpected recommendations.
+- Uses collective user behavior.
+- Can provide personalized recommendations.
+
+### Limitations
+
+- Requires sufficient user interaction data.
+- New users and items create cold-start problems.
+- Large interaction matrices can be computationally expensive.
+- Sparse interaction data can reduce recommendation quality.
+
+## 7. User-Based Collaborative Filtering
+
+User-Based Collaborative Filtering recommends items based on the preferences of users with similar interests.
+
+**Example:**
+
+| User | Movie A | Movie B | Movie C | Movie D |
+|---|---:|---:|---:|---:|
+| User 1 | 5 | 4 | 0 | 0 |
+| User 2 | 5 | 5 | 0 | 0 |
+| User 3 | 0 | 0 | 5 | 4 |
+
+Here:
+
+- User 1 and User 2 have similar preferences.
+- User 3 has different preferences.
+
+If User 2 likes another movie that User 1 has not watched, the system may recommend it to User 1.
+
+## 8. Item-Based Collaborative Filtering
+
+Item-Based Collaborative Filtering recommends items based on their similarity in user interaction patterns.
+
+Instead of comparing users, it compares items.
+
+**Example:**
+
+Suppose many users who purchase:
+
+- A laptop
+- A wireless mouse
+
+also purchase a laptop stand.
+
+The system may recommend a laptop stand to users who purchase a laptop.
+
+### User-Based vs Item-Based Filtering
+
+| User-Based Filtering | Item-Based Filtering |
+|---|---|
+| Finds similar users | Finds similar items |
+| Compares user preferences | Compares item interaction patterns |
+| Recommends items liked by similar users | Recommends items similar to previously liked items |
+| Useful when user similarity is meaningful | Useful when item relationships are relatively stable |
+
+## 9. User-Item Interaction Matrix
+
+A User-Item Interaction Matrix represents interactions between users and items.
+
+Rows represent users, and columns represent items.
+
+Values can represent:
+- Ratings.
+- Number of purchases.
+- Number of views.
+- Likes.
+- Clicks.
+- Watch time.
+
+**Example:**
+
+| User | Movie A | Movie B | Movie C | Movie D |
+|---|---:|---:|---:|---:|
+| User 1 | 5 | 4 | 0 | 0 |
+| User 2 | 4 | 5 | 0 | 1 |
+| User 3 | 0 | 0 | 5 | 4 |
+| User 4 | 0 | 1 | 4 | 5 |
+
+A value of 0 may represent a missing interaction rather than an actual rating of zero.
+
+Recommendation systems use these interaction patterns to estimate which items a user may like.
+
+## 10. Similarity Measures
+
+Similarity measures help identify users or items with similar characteristics.
+
+Two commonly used measures are:
+
+1. Cosine Similarity.
+2. Euclidean Distance.
+
+### 1. Cosine Similarity
+
+Cosine Similarity measures the cosine of the angle between two vectors.
+
+Formula:
+
+\[
+Similarity(A,B)=
+\frac{A \cdot B}
+{\|A\|\|B\|}
+\]
+
+Where:
+
+- A = First vector.
+- B = Second vector.
+- A · B = Dot product.
+- ||A|| = Magnitude of vector A.
+- ||B|| = Magnitude of vector B.
+
+Interpretation:
+
+- Close to 1: Vectors point in similar directions.
+- Around 0: Vectors are orthogonal.
+- Close to -1: Vectors point in opposite directions.
+
+For non-negative rating or interaction vectors, cosine similarity is generally between 0 and 1.
+
+**Python Implementation:**
+
+```python
+import numpy as np
+
+from sklearn.metrics.pairwise import cosine_similarity
+
+user_a = np.array([
+    [5, 4, 0, 0]
+])
+
+user_b = np.array([
+    [5, 5, 0, 1]
+])
+
+similarity = cosine_similarity(
+    user_a,
+    user_b
+)
+
+print("Cosine Similarity:", similarity[0][0])
+```
+
+### 2. Euclidean Distance
+
+Euclidean Distance measures the straight-line distance between two points in a feature space.
+
+Formula:
+
+\[
+d(A,B)=
+\sqrt{
+\sum_{i=1}^{n}(A_i-B_i)^2
+}
+\]
+
+A smaller distance generally indicates greater similarity.
+
+**Python Implementation:**
+
+```python
+import numpy as np
+
+from sklearn.metrics.pairwise import euclidean_distances
+
+user_a = np.array([
+    [5, 4, 0, 0]
+])
+
+user_b = np.array([
+    [5, 5, 0, 1]
+])
+
+distance = euclidean_distances(
+    user_a,
+    user_b
+)
+
+print("Euclidean Distance:", distance[0][0])
+```
+
+**Important:** In recommendation systems, missing interactions must be handled carefully. Treating every missing rating as an actual zero can produce misleading similarities.
+
+## 11. Matrix Factorization
+
+Matrix Factorization is a technique used to decompose a large user-item interaction matrix into smaller matrices.
+
+The objective is to discover hidden or latent factors that explain user preferences and item characteristics.
+
+**Example:**
+
+A movie recommendation system may discover hidden factors such as:
+
+- Action preference.
+- Comedy preference.
+- Romance preference.
+- Science-fiction preference.
+
+These factors are not necessarily explicitly stored in the original dataset. The algorithm learns them from interaction patterns.
+
+### How Matrix Factorization Works
+
+1. Create a user-item interaction matrix.
+2. Represent users and items using lower-dimensional latent factors.
+3. Estimate the missing interactions.
+4. Generate predicted ratings or preference scores.
+5. Recommend items with high predicted scores.
+
+Mathematical representation:
+
+\[
+R \approx U \times V^T
+\]
+
+Where:
+
+- R = Original user-item matrix.
+- U = User latent-factor matrix.
+- V = Item latent-factor matrix.
+- Vᵀ = Transpose of the item matrix.
+
+The model attempts to reconstruct the original interaction matrix using the smaller latent-factor matrices.
+
+## 12. Singular Value Decomposition (SVD)
+
+Singular Value Decomposition (SVD) is a matrix factorization technique that decomposes a matrix into three matrices.
+
+Mathematical representation:
+
+\[
+R = U \Sigma V^T
+\]
+
+Where:
+
+- U = Left singular vectors.
+- Σ = Diagonal matrix of singular values.
+- Vᵀ = Transpose of right singular vectors.
+
+In recommendation systems, truncated or specialized SVD approaches can help identify latent relationships between users and items.
+
+**Important:** Standard SVD is designed for complete matrices. Recommendation systems often use specialized approaches that handle missing interactions rather than treating missing values as genuine zero ratings.
+
+### Why SVD is Useful
+
+- Reduces the dimensionality of interaction matrices.
+- Identifies latent relationships.
+- Helps predict missing ratings.
+- Can improve recommendation quality.
+
+## 13. Popularity-Based Recommendation
+
+Popularity-Based Recommendation suggests items based on their overall popularity.
+
+It does not necessarily personalize recommendations for individual users.
+
+**Example:**
+
+A movie platform recommends:
+
+- Most watched movies.
+- Highest-rated movies.
+- Trending movies.
+- Most popular TV shows.
+
+### Advantages
+
+- Easy to implement.
+- Does not require detailed user profiles.
+- Useful for new users.
+- Works well as a baseline recommendation system.
+
+### Limitations
+
+- Recommendations are not personalized.
+- Popular items may dominate.
+- Less popular but relevant items may be ignored.
+
+## 14. Hybrid Recommendation Systems
+
+A Hybrid Recommendation System combines multiple recommendation techniques.
+
+For example, it can combine:
+
+- Content-Based Filtering.
+- Collaborative Filtering.
+- Popularity-Based Recommendation.
+
+**Example: Netflix**
+
+A recommendation system can use:
+- Movies a user has watched.
+- Genres the user prefers.
+- Viewing patterns of similar users.
+- Movie popularity.
+- Contextual information.
+
+Combining different approaches can help overcome some of their individual limitations.
+
+### Advantages
+
+- Can improve personalization.
+- Can reduce some cold-start problems.
+- Combines different sources of information.
+- Can produce more diverse recommendations.
+
+### Limitations
+
+- More complex to develop.
+- Requires multiple data sources.
+- Can require more computational resources.
+- Needs careful evaluation and tuning.
+
+## 15. The Cold Start Problem
+
+The Cold Start Problem occurs when a recommendation system does not have enough information about a new user or a new item.
+
+There are three common situations.
+
+### 1. New User Problem
+
+A new user joins a platform without any interaction history.
+
+The system does not know the user's interests.
+
+**Possible solutions:**
+
+- Ask the user to select favorite categories.
+- Use popular recommendations.
+- Collect initial preferences.
+- Use demographic or contextual information where appropriate and permitted.
+
+### 2. New Item Problem
+
+A new product or movie is added to the platform without any ratings or interactions.
+
+**Possible solutions:**
+
+- Use content-based features.
+- Use product descriptions.
+- Use categories and metadata.
+- Promote new items to gather initial interactions.
+
+### 3. New System Problem
+
+A newly launched platform has very little user and item interaction data.
+
+**Possible solutions:**
+
+- Start with popularity-based recommendations.
+- Use item metadata.
+- Collect initial user preferences.
+- Gradually introduce collaborative filtering as interactions grow.
+
+## 16. Recommendation System Evaluation Metrics
+
+Recommendation systems require evaluation techniques that measure how accurately and effectively relevant items are recommended.
+
+Common metrics include:
+
+### 1. Mean Absolute Error (MAE)
+
+MAE measures the average absolute difference between actual ratings and predicted ratings.
+
+\[
+MAE =
+\frac{1}{n}
+\sum_{i=1}^{n}|y_i-\hat{y}_i|
+\]
+
+A lower MAE indicates more accurate rating predictions.
+
+### 2. Root Mean Squared Error (RMSE)
+
+RMSE measures the square root of the average squared prediction error.
+
+\[
+RMSE =
+\sqrt{
+\frac{1}{n}
+\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+}
+\]
+
+RMSE penalizes larger prediction errors more heavily than MAE.
+
+### 3. Precision@K
+
+Precision@K measures the proportion of recommended items in the top K that are relevant.
+
+\[
+Precision@K =
+\frac{\text{Relevant items in top K}}
+{K}
+\]
+
+### 4. Recall@K
+
+Recall@K measures the proportion of all relevant items that appear in the top K recommendations.
+
+\[
+Recall@K =
+\frac{\text{Relevant items in top K}}
+{\text{Total relevant items}}
+\]
+
+### 5. NDCG@K
+
+Normalized Discounted Cumulative Gain measures the quality of ranked recommendations while giving more importance to relevant items appearing near the top.
+
+Higher NDCG generally indicates better ranking quality.
+
+**Important:**
+
+- MAE and RMSE are useful for rating prediction.
+- Precision@K, Recall@K, and NDCG@K are useful for ranked recommendation lists.
+- Real-world evaluation should also consider diversity, novelty, coverage, and user satisfaction.
+
+## 17. Implementing Collaborative Filtering Using Python
+
+Let's build a simple item-based collaborative filtering example.
+
+### Step 1: Import Libraries
+
+```python
+import pandas as pd
+
+from sklearn.metrics.pairwise import cosine_similarity
+```
+
+### Step 2: Create a User-Item Matrix
+
+```python
+ratings = {
+    "Movie A": [5, 4, 0, 0],
+    "Movie B": [4, 5, 0, 1],
+    "Movie C": [0, 0, 5, 4],
+    "Movie D": [0, 1, 4, 5]
+}
+
+users = [
+    "User 1",
+    "User 2",
+    "User 3",
+    "User 4"
+]
+
+df = pd.DataFrame(
+    ratings,
+    index=users
+)
+
+print(df)
+```
+
+### Step 3: Calculate Item Similarity
+
+Transpose the matrix so that each movie becomes a row.
+
+```python
+item_matrix = df.T
+
+item_similarity = cosine_similarity(
+    item_matrix
+)
+
+similarity_df = pd.DataFrame(
+    item_similarity,
+    index=item_matrix.index,
+    columns=item_matrix.index
+)
+
+print(similarity_df.round(2))
+```
+
+### Step 4: Recommend Similar Movies
+
+```python
+def recommend_movies(movie_name, top_n=2):
+
+    if movie_name not in similarity_df.index:
+        return "Movie not found"
+
+    scores = similarity_df[movie_name]
+
+    recommendations = scores.drop(
+        movie_name
+    ).sort_values(
+        ascending=False
+    )
+
+    return recommendations.head(top_n)
+```
+
+### Step 5: Generate Recommendations
+
+```python
+print(
+    recommend_movies(
+        "Movie A",
+        top_n=2
+    )
+)
+```
+
+This example demonstrates item similarity based on user rating patterns.
+
+**Important:** This is a small educational example. A production recommendation system should account for missing ratings, rating biases, data sparsity, and the difference between positive and negative feedback.
+
+## 18. Real-World Applications of Recommendation Systems
+
+| Industry | Application |
+|---|---|
+| E-commerce | Product recommendations |
+| Entertainment | Movie and TV recommendations |
+| Music | Personalized playlists |
+| Social Media | Post and video recommendations |
+| Education | Course recommendations |
+| Travel | Hotel and destination recommendations |
+| Food Delivery | Restaurant recommendations |
+| News | Personalized news articles |
+| Job Platforms | Job recommendations |
+
+## 19. Common Mistakes in Recommendation Systems
+
+1. Treating missing ratings as actual zero ratings.
+2. Ignoring the cold-start problem.
+3. Recommending only popular items.
+4. Ignoring user privacy and data protection.
+5. Evaluating recommendations using rating accuracy alone.
+6. Ignoring recommendation diversity.
+7. Using training interactions for evaluation.
+8. Failing to consider changes in user preferences over time.
+9. Ignoring popularity bias.
+10. Not checking whether recommended items are actually available.
+
+**Best Practice:**
+
+Use an appropriate train/test split, often based on interaction timestamps, and evaluate recommendations using metrics that match the business objective.
+
+## 20. Common Interview Questions and Answers
+
+**Q1. What is a Recommendation System?**
+
+A Recommendation System is an information-filtering system that suggests relevant products, movies, services, or content based on user preferences and behavior.
+
+**Q2. What are the main types of Recommendation Systems?**
+
+- Content-Based Filtering.
+- Collaborative Filtering.
+- Hybrid Recommendation Systems.
+- Popularity-Based Recommendation Systems.
+
+**Q3. What is Content-Based Filtering?**
+
+Content-Based Filtering recommends items based on their characteristics and the user's previous preferences.
+
+**Q4. What is Collaborative Filtering?**
+
+Collaborative Filtering recommends items by analyzing interactions and similarities between users or items.
+
+**Q5. What is User-Based Collaborative Filtering?**
+
+It recommends items based on the preferences of users who have similar interests.
+
+**Q6. What is Item-Based Collaborative Filtering?**
+
+It recommends items based on their similarity in user interaction patterns.
+
+**Q7. What is a User-Item Interaction Matrix?**
+
+It is a matrix representing interactions between users and items, such as ratings, clicks, purchases, and views.
+
+**Q8. What is Cosine Similarity?**
+
+Cosine Similarity measures the similarity between two vectors using the cosine of the angle between them.
+
+**Q9. What is Matrix Factorization?**
+
+Matrix Factorization decomposes a large interaction matrix into smaller matrices representing latent user and item factors.
+
+**Q10. What is SVD?**
+
+Singular Value Decomposition is a matrix factorization technique that decomposes a matrix into three matrices containing singular vectors and singular values.
+
+**Q11. What is the Cold Start Problem?**
+
+The Cold Start Problem occurs when a recommendation system has insufficient information about a new user or item.
+
+**Q12. What is a Hybrid Recommendation System?**
+
+A Hybrid Recommendation System combines multiple recommendation techniques to improve recommendations and overcome individual limitations.
+
+**Q13. What is Popularity-Based Recommendation?**
+
+It recommends items based on their overall popularity rather than individual user preferences.
+
+**Q14. What is the difference between Content-Based and Collaborative Filtering?**
+
+Content-Based Filtering uses item characteristics and user preferences, whereas Collaborative Filtering uses patterns in interactions between users and items.
+
+**Q15. Which metrics are used to evaluate Recommendation Systems?**
+
+Common metrics include MAE, RMSE, Precision@K, Recall@K, and NDCG@K.
+
+## 21. Practical Exercises
+
+### Exercise 1: Content-Based Movie Recommendation
+
+- Create a movie dataset.
+- Include movie titles, genres, and descriptions.
+- Convert text into numerical vectors using TF-IDF.
+- Calculate cosine similarity.
+- Build a recommendation function.
+- Recommend the top five similar movies.
+
+### Exercise 2: User-Based Collaborative Filtering
+
+- Create a user-item rating matrix.
+- Calculate user similarity.
+- Identify users with similar preferences.
+- Recommend items based on similar users.
+
+### Exercise 3: Item-Based Collaborative Filtering
+
+- Create an item-user interaction matrix.
+- Calculate item similarity.
+- Recommend similar products or movies.
+- Compare recommendations for different users.
+
+### Exercise 4: Popularity-Based Recommendation
+
+- Create a dataset containing product ratings and purchase counts.
+- Calculate average ratings.
+- Calculate popularity scores.
+- Recommend the most popular products.
+
+### Exercise 5: Mini Project – Movie Recommendation System
+
+Build a complete movie recommendation system.
+
+Your tasks:
+
+1. Find a movie dataset such as MovieLens.
+2. Load movie information and user ratings.
+3. Perform exploratory data analysis.
+4. Build a Content-Based Filtering model.
+5. Build an Item-Based Collaborative Filtering model.
+6. Calculate cosine similarity.
+7. Generate personalized recommendations.
+8. Compare both approaches.
+9. Evaluate the recommendations.
+10. Document the results in GitHub.
+
+## 22. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Recommendation System | Suggests relevant items to users |
+| Content-Based Filtering | Recommends items using item characteristics |
+| Collaborative Filtering | Recommends items using user-item interactions |
+| User-Based Filtering | Finds users with similar preferences |
+| Item-Based Filtering | Finds items with similar interaction patterns |
+| User-Item Matrix | Represents user-item interactions |
+| Cosine Similarity | Measures similarity between vectors |
+| Euclidean Distance | Measures straight-line distance |
+| Matrix Factorization | Decomposes a matrix into smaller matrices |
+| SVD | Singular Value Decomposition |
+| Latent Factors | Hidden characteristics learned from interactions |
+| Popularity-Based Recommendation | Recommends generally popular items |
+| Hybrid Recommendation | Combines multiple recommendation methods |
+| Cold Start | Lack of information about new users or items |
+| MAE | Mean Absolute Error |
+| RMSE | Root Mean Squared Error |
+| Precision@K | Relevance of top K recommendations |
+| Recall@K | Coverage of relevant items in top K |
+| NDCG@K | Quality of ranked recommendations |
+
+## 23. Day 19 Summary
+
+Today, I learned:
+
+- What Recommendation Systems are.
+- Why recommendation systems are important.
+- Content-Based Filtering.
+- Collaborative Filtering.
+- User-Based Collaborative Filtering.
+- Item-Based Collaborative Filtering.
+- User-Item Interaction Matrix.
+- Cosine Similarity.
+- Euclidean Distance.
+- Matrix Factorization.
+- Singular Value Decomposition (SVD).
+- Popularity-Based Recommendation.
+- Hybrid Recommendation Systems.
+- Cold Start Problem.
+- Recommendation Evaluation Metrics.
+- Practical implementation using Python.
+- Real-world applications.
+
+**Key Takeaway:**
+
+Recommendation Systems help platforms personalize user experiences by identifying relevant products, movies, music, and content. Content-Based Filtering, Collaborative Filtering, and Hybrid Systems are fundamental approaches used to build intelligent recommendation engines.
+
+---
+
+## Next Day – Day 20: Natural Language Processing (NLP) Fundamentals
+
+Topics to cover:
+
+1. What is Natural Language Processing?
+2. Applications of NLP.
+3. Text Preprocessing.
+4. Tokenization.
+5. Lowercasing and Text Cleaning.
+6. Stopword Removal.
+7. Stemming.
+8. Lemmatization.
+9. Regular Expressions.
+10. Bag of Words (BoW).
+11. N-Grams.
+12. TF-IDF.
+13. Word Embeddings.
+14. Word2Vec.
+15. GloVe.
+16. Text Classification.
+17. Sentiment Analysis.
+18. NLP Using Python and NLTK.
+19. NLP Using spaCy.
+20. Practical Exercises.
+21. Interview Questions.
+
