@@ -13763,3 +13763,1026 @@ Topics to cover:
 20. Practical Exercises.
 21. Interview Questions.
 
+
+
+
+
+ 
+# Day 20 – Natural Language Processing (NLP) Fundamentals
+
+## 1. What is Natural Language Processing (NLP)?
+
+Natural Language Processing (NLP) is a branch of Artificial Intelligence (AI) that enables computers to process, understand, analyze, and generate human language.
+
+NLP combines:
+- Artificial Intelligence
+- Machine Learning
+- Deep Learning
+- Linguistics
+- Statistics
+
+**Examples:**
+- ChatGPT and conversational AI
+- Google Translate
+- Email spam detection
+- Sentiment analysis
+- Voice assistants
+- Text summarization
+- Search engines
+
+## 2. Applications of NLP
+
+| Application | Description |
+|---|---|
+| Sentiment Analysis | Identifies positive, negative, or neutral opinions |
+| Spam Detection | Identifies unwanted emails and messages |
+| Machine Translation | Translates text between languages |
+| Chatbots | Responds to user questions |
+| Text Summarization | Creates shorter versions of documents |
+| Named Entity Recognition | Identifies people, places, organizations, etc. |
+| Text Classification | Assigns predefined categories to text |
+| Speech Recognition | Converts spoken language into text |
+| Question Answering | Answers questions using textual information |
+
+## 3. NLP Pipeline
+
+An NLP pipeline is a sequence of steps used to transform raw text into useful information.
+
+Typical workflow:
+
+1. Data collection
+2. Text cleaning
+3. Tokenization
+4. Stopword removal
+5. Stemming or lemmatization
+6. Feature extraction
+7. Model training
+8. Model evaluation
+9. Deployment
+
+**Example:**
+
+Raw text:
+
+" I LOVE Machine Learning! "
+
+After preprocessing:
+
+"love machine learning"
+
+The processed text can then be converted into numerical features for a machine learning model.
+
+## 4. Text Preprocessing
+
+Text preprocessing means cleaning and preparing raw text before applying NLP algorithms.
+
+Common preprocessing techniques:
+
+- Lowercasing
+- Removing punctuation
+- Removing numbers when irrelevant
+- Removing special characters
+- Tokenization
+- Stopword removal
+- Stemming
+- Lemmatization
+
+### 4.1 Lowercasing
+
+Converts all text into lowercase.
+
+```python
+text = "I Love Machine Learning"
+
+clean_text = text.lower()
+
+print(clean_text)
+```
+
+Output:
+
+```text
+i love machine learning
+```
+
+Why is it useful?
+
+It prevents words such as "Python" and "python" from being treated as different tokens in many text-processing workflows.
+
+### 4.2 Removing Punctuation and Special Characters
+
+```python
+import re
+
+text = "Hello!!! Welcome to NLP @2026."
+
+clean_text = re.sub(r"[^a-zA-Z\s]", "", text)
+
+print(clean_text)
+```
+
+Output:
+
+```text
+Hello Welcome to NLP
+```
+
+Note: This example removes numbers and punctuation. In some tasks, numbers and punctuation carry important information, so do not remove them automatically.
+
+### 4.3 Tokenization
+
+Tokenization is the process of splitting text into smaller units called tokens.
+
+There are two common types:
+
+**Word Tokenization**
+
+Splits text into individual words.
+
+```python
+from nltk.tokenize import word_tokenize
+
+text = "Natural Language Processing is interesting."
+
+tokens = word_tokenize(text)
+
+print(tokens)
+```
+
+Possible output:
+
+```text
+['Natural', 'Language', 'Processing', 'is', 'interesting', '.']
+```
+
+**Sentence Tokenization**
+
+Splits a paragraph into individual sentences.
+
+```python
+from nltk.tokenize import sent_tokenize
+
+text = "I am learning NLP. It is an AI technology."
+
+sentences = sent_tokenize(text)
+
+print(sentences)
+```
+
+Output:
+
+```text
+['I am learning NLP.', 'It is an AI technology.']
+```
+
+### 4.4 Stopword Removal
+
+Stopwords are common words that are often removed when they provide little value for a particular task.
+
+Examples:
+- is
+- the
+- a
+- an
+- and
+- are
+- of
+
+Example:
+
+```python
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+
+text = "I am learning natural language processing"
+
+stop_words = set(stopwords.words("english"))
+
+tokens = word_tokenize(text)
+
+filtered_words = [
+    word for word in tokens
+    if word.lower() not in stop_words
+]
+
+print(filtered_words)
+```
+
+Possible output:
+
+```text
+['learning', 'natural', 'language', 'processing']
+```
+
+**Important:** Stopword removal is not always beneficial. For example, removing "not" from "This product is not good" changes the meaning.
+
+### 4.5 Stemming
+
+Stemming reduces words to their root-like form by removing prefixes or suffixes.
+
+Examples:
+
+| Original Word | Stem |
+|---|---|
+| Playing | Play |
+| Played | Play |
+| Studies | Studi |
+| Running | Run |
+| Connected | Connect |
+
+Python example:
+
+```python
+from nltk.stem import PorterStemmer
+
+stemmer = PorterStemmer()
+
+words = ["playing", "played", "studies", "running"]
+
+for word in words:
+    print(word, "->", stemmer.stem(word))
+```
+
+Stemming is fast, but its output may not be a valid dictionary word.
+
+### 4.6 Lemmatization
+
+Lemmatization converts a word into its meaningful dictionary base form, called a lemma.
+
+Examples:
+
+| Original Word | Lemma |
+|---|---|
+| Running | Run |
+| Better | Good |
+| Studies | Study |
+| Cars | Car |
+| Mice | Mouse |
+
+Example using NLTK:
+
+```python
+import nltk
+
+nltk.download("wordnet")
+nltk.download("omw-1.4")
+
+from nltk.stem import WordNetLemmatizer
+
+lemmatizer = WordNetLemmatizer()
+
+words = ["cars", "running", "studies", "mice"]
+
+for word in words:
+    print(word, "->", lemmatizer.lemmatize(word))
+```
+
+For better results, provide the correct part of speech when using WordNet:
+
+```python
+print(lemmatizer.lemmatize("running", pos="v"))
+print(lemmatizer.lemmatize("better", pos="a"))
+```
+
+### Stemming vs Lemmatization
+
+| Stemming | Lemmatization |
+|---|---|
+| Removes word endings | Uses linguistic rules and vocabulary |
+| Usually faster | Usually more computationally expensive |
+| May produce invalid words | Produces dictionary forms |
+| Less linguistically accurate | Generally more linguistically accurate |
+
+## 5. Regular Expressions (Regex)
+
+Regular expressions are patterns used to search, extract, replace, or remove specific text.
+
+Python example:
+
+```python
+import re
+
+text = "Contact me at example@gmail.com"
+
+email = re.findall(r"\S+@\S+", text)
+
+print(email)
+```
+
+Output:
+
+```text
+['example@gmail.com']
+```
+
+Other useful patterns:
+
+| Pattern | Meaning |
+|---|---|
+| `\d` | Matches a digit |
+| `\w` | Matches a word character |
+| `\s` | Matches whitespace |
+| `+` | One or more occurrences |
+| `*` | Zero or more occurrences |
+| `.` | Any character except newline by default |
+
+## 6. Bag of Words (BoW)
+
+Bag of Words is a text representation technique that converts text into numerical vectors based on word frequency.
+
+It ignores grammar and word order.
+
+Example documents:
+
+```text
+Document 1: I love machine learning
+Document 2: I love deep learning
+```
+
+Vocabulary:
+
+```text
+['deep', 'learning', 'love', 'machine']
+```
+
+Possible vectors:
+
+| Document | deep | learning | love | machine |
+|---|---:|---:|---:|---:|
+| Document 1 | 0 | 1 | 1 | 1 |
+| Document 2 | 1 | 1 | 1 | 0 |
+
+Python implementation:
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+documents = [
+    "I love machine learning",
+    "I love deep learning"
+]
+
+vectorizer = CountVectorizer()
+
+X = vectorizer.fit_transform(documents)
+
+print(vectorizer.get_feature_names_out())
+print(X.toarray())
+```
+
+Advantages:
+- Simple to understand
+- Easy to implement
+- Useful for basic text classification
+
+Disadvantages:
+- Does not understand context
+- Ignores word order
+- Can produce large sparse matrices
+- Does not capture semantic similarity
+
+## 7. N-Grams
+
+N-Grams are sequences of N consecutive words or tokens.
+
+Types:
+
+| Type | Example |
+|---|---|
+| Unigram (1-gram) | Machine, Learning |
+| Bigram (2-gram) | Machine Learning |
+| Trigram (3-gram) | Natural Language Processing |
+
+Example:
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+documents = [
+    "machine learning is useful",
+    "deep learning is powerful"
+]
+
+vectorizer = CountVectorizer(ngram_range=(1, 2))
+
+X = vectorizer.fit_transform(documents)
+
+print(vectorizer.get_feature_names_out())
+```
+
+N-Grams help capture short phrases and some local word-order information.
+
+## 8. TF-IDF (Term Frequency–Inverse Document Frequency)
+
+TF-IDF is a numerical technique used to measure how important a word is in a document relative to a collection of documents.
+
+It gives higher importance to words that appear frequently in a document but are less common across the entire collection.
+
+### Formula
+
+**Term Frequency (TF):**
+
+\[
+TF(t,d)=\frac{\text{Number of times term }t\text{ appears in }d}{\text{Total terms in }d}
+\]
+
+**Inverse Document Frequency (IDF):**
+
+One common smoothed version is:
+
+\[
+IDF(t)=\log\left(\frac{1+N}{1+DF(t)}\right)+1
+\]
+
+Where:
+- N = Total number of documents
+- DF(t) = Number of documents containing term t
+
+**TF-IDF:**
+
+\[
+TFIDF(t,d)=TF(t,d)\times IDF(t)
+\]
+
+Python example:
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+documents = [
+    "machine learning is interesting",
+    "deep learning is powerful",
+    "machine learning is useful"
+]
+
+vectorizer = TfidfVectorizer()
+
+X = vectorizer.fit_transform(documents)
+
+print(vectorizer.get_feature_names_out())
+print(X.toarray())
+```
+
+Advantages:
+- Gives importance to informative words
+- Useful for search and text classification
+- Easy to combine with traditional ML models
+
+Disadvantages:
+- Does not understand word meaning
+- Usually produces sparse vectors
+- Does not naturally understand long-range context
+
+## 9. Word Embeddings
+
+Word embeddings represent words as dense numerical vectors.
+
+Unlike basic Bag of Words and TF-IDF representations, embeddings can capture relationships between words based on their usage in text.
+
+For example, a trained embedding model may place semantically related words closer together in vector space.
+
+Common word embedding techniques:
+
+1. Word2Vec
+2. GloVe
+3. FastText
+
+### 9.1 Word2Vec
+
+Word2Vec is a neural-network-based technique that learns word representations from surrounding words.
+
+It has two main architectures:
+
+**CBOW (Continuous Bag of Words)**
+
+Predicts a target word using its surrounding context words.
+
+Example:
+
+```text
+The cat ___ on the mat.
+```
+
+The model uses surrounding words to predict the missing word.
+
+**Skip-Gram**
+
+Predicts surrounding context words using a target word.
+
+Example:
+
+```text
+Target word: cat
+
+Possible context:
+The, sits, on, mat
+```
+
+| CBOW | Skip-Gram |
+|---|---|
+| Context predicts target | Target predicts context |
+| Often faster to train | Can be useful for less frequent words |
+| Predicts one target word | Predicts surrounding words |
+
+### 9.2 GloVe
+
+GloVe stands for Global Vectors for Word Representation.
+
+It learns word vectors using global word co-occurrence statistics from a text corpus.
+
+### 9.3 FastText
+
+FastText represents words using character-level subword information.
+
+It can be useful for morphologically rich languages and words that were not seen during training.
+
+## 10. Text Classification
+
+Text classification is an NLP task in which text is assigned to predefined categories.
+
+Examples:
+
+- Spam or Not Spam
+- Positive or Negative
+- Sports, Politics, Technology
+- Customer complaint categories
+- News classification
+
+Common algorithms:
+
+| Algorithm | Use |
+|---|---|
+| Naive Bayes | Spam classification |
+| Logistic Regression | Sentiment classification |
+| SVM | Text categorization |
+| Random Forest | Classification with engineered features |
+| Neural Networks | More complex text classification |
+
+## 11. Sentiment Analysis
+
+Sentiment analysis identifies the emotional tone or opinion expressed in text.
+
+Common classes:
+
+- Positive
+- Negative
+- Neutral
+
+Examples:
+
+| Text | Sentiment |
+|---|---|
+| This product is amazing | Positive |
+| I hate this service | Negative |
+| The product arrived today | Neutral |
+
+Applications:
+- Customer feedback analysis
+- Product reviews
+- Social media monitoring
+- Brand reputation analysis
+
+## 12. NLP Using NLTK
+
+NLTK stands for Natural Language Toolkit.
+
+It is a Python library used for traditional NLP tasks such as tokenization, stemming, lemmatization, and linguistic analysis.
+
+Installation:
+
+```bash
+pip install nltk
+```
+
+Example:
+
+```python
+import nltk
+
+nltk.download("punkt_tab")
+nltk.download("stopwords")
+
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+
+text = "I am learning Natural Language Processing with Python."
+
+tokens = word_tokenize(text)
+
+stop_words = set(stopwords.words("english"))
+
+filtered_tokens = [
+    word for word in tokens
+    if word.lower() not in stop_words
+]
+
+print("Original tokens:", tokens)
+print("Filtered tokens:", filtered_tokens)
+```
+
+Note: NLTK resource requirements can vary by version and task. Download additional resources when a specific tokenizer or linguistic operation requires them.
+
+## 13. NLP Using spaCy
+
+spaCy is a Python library designed for efficient, production-oriented NLP pipelines.
+
+It supports:
+- Tokenization
+- Part-of-speech tagging
+- Named Entity Recognition
+- Dependency parsing
+- Lemmatization
+
+Installation:
+
+```bash
+pip install spacy
+python -m spacy download en_core_web_sm
+```
+
+Example:
+
+```python
+import spacy
+
+nlp = spacy.load("en_core_web_sm")
+
+text = "Apple is planning to open a new office in London."
+
+doc = nlp(text)
+
+for token in doc:
+    print(
+        token.text,
+        token.pos_,
+        token.lemma_
+    )
+```
+
+### Named Entity Recognition (NER)
+
+NER identifies important entities in text.
+
+Example:
+
+```python
+for entity in doc.ents:
+    print(entity.text, entity.label_)
+```
+
+Possible entities include:
+- PERSON
+- ORG
+- GPE (countries, cities, and other geopolitical entities)
+- DATE
+- MONEY
+
+## 14. End-to-End NLP Project: Sentiment Classification
+
+**Project objective:** Build a simple machine learning model that classifies text as positive or negative.
+
+We will use:
+- Python
+- Pandas
+- Scikit-learn
+- TF-IDF
+- Logistic Regression
+
+### Step 1: Install Libraries
+
+```bash
+pip install pandas scikit-learn
+```
+
+### Step 2: Create a Dataset
+
+For learning purposes, we will create a small illustrative dataset.
+
+```python
+import pandas as pd
+
+data = {
+    "text": [
+        "I love this product",
+        "This is an amazing experience",
+        "The service is excellent",
+        "I am very happy",
+        "This product is wonderful",
+        "I hate this product",
+        "This is a terrible experience",
+        "The service is very bad",
+        "I am disappointed",
+        "This product is awful"
+    ],
+    "sentiment": [
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "negative",
+        "negative",
+        "negative"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print(df.head())
+```
+
+### Step 3: Separate Features and Target
+
+```python
+X = df["text"]
+y = df["sentiment"]
+```
+
+- X contains the input text.
+- y contains the sentiment labels.
+
+### Step 4: Split the Dataset
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+```
+
+### Step 5: Build an NLP Machine Learning Pipeline
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+
+model = Pipeline([
+    ("tfidf", TfidfVectorizer()),
+    ("classifier", LogisticRegression())
+])
+
+model.fit(X_train, y_train)
+```
+
+The pipeline performs two main operations:
+
+1. Converts text into TF-IDF features.
+2. Trains a Logistic Regression classifier.
+
+### Step 6: Make Predictions
+
+```python
+y_pred = model.predict(X_test)
+
+print(y_pred)
+```
+
+### Step 7: Evaluate the Model
+
+```python
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+
+print("Accuracy:", accuracy_score(y_test, y_pred))
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred, zero_division=0))
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+```
+
+### Step 8: Test Custom Sentences
+
+```python
+new_text = [
+    "I really love this service",
+    "This is the worst product ever"
+]
+
+predictions = model.predict(new_text)
+
+for sentence, prediction in zip(new_text, predictions):
+    print(sentence, "->", prediction)
+```
+
+**Important:** This tiny dataset is only for understanding the workflow. It is too small to produce a reliable sentiment classifier. A real project needs a larger, representative, labeled dataset and validation on unseen data.
+
+## 15. Common Challenges in NLP
+
+| Challenge | Explanation |
+|---|---|
+| Ambiguity | A word can have multiple meanings |
+| Context | Meaning depends on surrounding words |
+| Negation | "Good" and "not good" have different meanings |
+| Sarcasm | Literal words may express the opposite sentiment |
+| Multilingual Text | Different languages have different grammar and vocabulary |
+| Slang | Informal language can be difficult to interpret |
+| Class Imbalance | Some categories may have far more examples than others |
+| Data Quality | Spelling mistakes and noisy text affect performance |
+
+### Example of Context
+
+```text
+I went to the bank to deposit money.
+I sat near the river bank.
+```
+
+The word "bank" has different meanings depending on context.
+
+Traditional Bag of Words models do not inherently understand this difference.
+
+## 16. Common Mistakes in NLP
+
+1. Removing stopwords without checking whether they change meaning.
+2. Applying stemming or lemmatization unnecessarily.
+3. Ignoring punctuation when it carries meaning.
+4. Training on a very small dataset and trusting the accuracy.
+5. Fitting TF-IDF on the complete dataset before splitting it.
+6. Ignoring class imbalance.
+7. Evaluating only with accuracy.
+8. Ignoring the language and domain of the dataset.
+
+**Important best practice:** Fit preprocessing steps such as TF-IDF only on the training data. Using a Scikit-learn Pipeline helps prevent information leakage from the test set.
+
+## 17. Interview Questions and Answers
+
+**Q1. What is NLP?**
+
+NLP is a branch of AI that enables computers to process, analyze, understand, and generate human language.
+
+**Q2. What is tokenization?**
+
+Tokenization is the process of splitting text into smaller units called tokens, such as words or sentences.
+
+**Q3. What are stopwords?**
+
+Stopwords are frequently occurring words that may provide little useful information for certain NLP tasks.
+
+**Q4. What is stemming?**
+
+Stemming reduces words to a root-like form by removing prefixes or suffixes.
+
+**Q5. What is lemmatization?**
+
+Lemmatization converts words into their meaningful dictionary base form.
+
+**Q6. What is the difference between stemming and lemmatization?**
+
+Stemming uses simple rules to remove word endings, whereas lemmatization uses linguistic information to produce a valid base form.
+
+**Q7. What is Bag of Words?**
+
+Bag of Words represents text numerically using word occurrence or frequency, without preserving word order.
+
+**Q8. What is TF-IDF?**
+
+TF-IDF measures the importance of a word in a document relative to a collection of documents.
+
+**Q9. What are N-Grams?**
+
+N-Grams are sequences of N consecutive words or tokens.
+
+**Q10. What is Word2Vec?**
+
+Word2Vec is a technique that learns dense word representations using surrounding word context.
+
+**Q11. What is the difference between CBOW and Skip-Gram?**
+
+CBOW predicts a target word from its surrounding context, while Skip-Gram predicts surrounding context words from a target word.
+
+**Q12. What is sentiment analysis?**
+
+Sentiment analysis identifies whether text expresses positive, negative, or neutral sentiment.
+
+**Q13. What is Named Entity Recognition?**
+
+NER identifies entities such as people, organizations, locations, and dates in text.
+
+**Q14. What is the difference between NLTK and spaCy?**
+
+NLTK is widely used for learning and traditional NLP research, while spaCy provides efficient, production-oriented NLP pipelines.
+
+**Q15. Why do we use TF-IDF instead of simple word counts?**
+
+TF-IDF reduces the influence of words that appear across many documents and gives more weight to words that are relatively informative.
+
+## 18. Practical Exercises
+
+### Exercise 1: Text Preprocessing
+
+Take a paragraph and:
+- Convert it to lowercase.
+- Remove unnecessary punctuation.
+- Tokenize the text.
+- Remove stopwords.
+- Apply stemming.
+- Apply lemmatization.
+
+### Exercise 2: Text Representation
+
+Use the following techniques on the same dataset:
+- Bag of Words
+- Unigrams and bigrams
+- TF-IDF
+
+Compare the resulting feature matrices.
+
+### Exercise 3: Sentiment Analysis
+
+Build a sentiment classification model using:
+- TF-IDF
+- Logistic Regression
+- Naive Bayes
+- Support Vector Machine
+
+Compare their performance using precision, recall, F1-score, and confusion matrices.
+
+### Exercise 4: Named Entity Recognition
+
+Use spaCy to identify:
+- Person names
+- Organizations
+- Locations
+- Dates
+
+### Mini Project: Email Spam Classifier
+
+**Objective:** Build a machine learning system that classifies emails as Spam or Not Spam.
+
+Suggested workflow:
+
+1. Collect a labeled email dataset.
+2. Explore and clean the dataset.
+3. Preprocess the text.
+4. Convert text into TF-IDF features.
+5. Train a Naive Bayes or Logistic Regression model.
+6. Evaluate using precision, recall, F1-score, and confusion matrix.
+7. Test the model on new emails.
+8. Save the trained pipeline.
+
+## 19. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| NLP | Processing human language using computers |
+| Tokenization | Splitting text into tokens |
+| Stopwords | Common words that may be removed |
+| Stemming | Reducing words to root-like forms |
+| Lemmatization | Converting words into dictionary base forms |
+| Bag of Words | Text representation using word counts |
+| N-Grams | Consecutive sequences of words |
+| TF-IDF | Measuring relative word importance |
+| Word2Vec | Learning dense word vectors |
+| GloVe | Embeddings based on global co-occurrence |
+| Sentiment Analysis | Identifying emotional polarity |
+| NER | Identifying named entities |
+| Text Classification | Assigning categories to text |
+
+## 20. Day 20 Summary
+
+Today, we learned:
+
+- Fundamentals and applications of NLP.
+- The NLP preprocessing pipeline.
+- Tokenization, stopword removal, stemming, and lemmatization.
+- Regular expressions.
+- Bag of Words and N-Grams.
+- TF-IDF and its mathematical formula.
+- Word embeddings, Word2Vec, GloVe, and FastText.
+- Text classification and sentiment analysis.
+- NLTK and spaCy.
+- An end-to-end sentiment classification workflow using Scikit-learn.
+
+### Key Takeaway
+
+NLP transforms unstructured human language into representations that computers can process. Traditional approaches such as Bag of Words and TF-IDF are useful foundations for understanding modern language models.
+
+## 21. Next Day – Day 21
+
+**Deep Learning for NLP: RNN, LSTM, GRU and Attention**
+
+Topics to learn:
+1. Introduction to deep learning for NLP.
+2. Why traditional machine learning has limitations.
+3. Artificial Neural Networks for text.
+4. Recurrent Neural Networks (RNN).
+5. Vanishing gradient problem.
+6. Long Short-Term Memory (LSTM).
+7. Gated Recurrent Units (GRU).
+8. Attention mechanism.
+9. Sequence-to-sequence models.
+10. Practical text classification using deep learning.
+
+**Goal:** Understand how deep learning models process sequences of words and capture information across a sentence.
