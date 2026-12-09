@@ -14788,3 +14788,889 @@ Topics to learn:
 
 
 Goal: Understand how deep learning models process sequences of words and capture information across a sentence.
+
+
+
+# Day 21 – Deep Learning for NLP: RNN, LSTM, GRU and Attention
+
+## 1. Introduction to Deep Learning for NLP
+
+Traditional NLP techniques such as Bag of Words and TF-IDF convert text into numerical features. These representations are useful, but they have limitations:
+
+- They do not naturally capture long-range relationships between words.
+- They do not fully understand word order and context.
+- They do not learn complex language patterns as effectively as deep learning models.
+
+Deep Learning for NLP uses neural networks to learn patterns and representations from textual data.
+
+Common deep learning architectures for NLP include:
+
+1. Artificial Neural Networks (ANN)
+2. Recurrent Neural Networks (RNN)
+3. Long Short-Term Memory (LSTM)
+4. Gated Recurrent Units (GRU)
+5. Attention Mechanisms
+6. Sequence-to-Sequence Models
+7. Transformers
+
+## 2. Why Do We Need RNNs?
+
+Consider this sentence:
+
+"The movie was not good."
+
+The word "not" changes the meaning of the sentence.
+
+Traditional Bag of Words represents words using their occurrence counts, without naturally preserving their order.
+
+RNNs were designed to process sequential data by maintaining information from previous steps.
+
+Examples of sequential data:
+- Text
+- Speech
+- Time series
+- Sensor readings
+- Sequential financial data
+
+## 3. Recurrent Neural Networks (RNN)
+
+An RNN is a neural network architecture designed to process sequential data.
+
+Unlike a traditional feedforward neural network, an RNN passes information from one time step to the next through a hidden state.
+
+### How RNN Works
+
+Consider:
+
+"I love machine learning"
+
+The RNN processes the sentence one word at a time:
+
+1. I
+2. love
+3. machine
+4. learning
+
+At each time step, it updates its hidden state using the current input and the previous hidden state.
+
+### RNN Architecture
+
+The basic mathematical equations are:
+
+\[
+h_t = \tanh(W_{xh}x_t + W_{hh}h_{t-1} + b_h)
+\]
+
+\[
+y_t = W_{hy}h_t + b_y
+\]
+
+Where:
+
+- \(x_t\) = Input at time step t
+- \(h_t\) = Hidden state at time step t
+- \(h_{t-1}\) = Previous hidden state
+- \(W_{xh}\) = Input-to-hidden weights
+- \(W_{hh}\) = Hidden-to-hidden weights
+- \(W_{hy}\) = Hidden-to-output weights
+- \(b_h, b_y\) = Bias terms
+- \(y_t\) = Output at time step t
+
+### RNN Workflow
+
+Input sequence → Hidden state updates → Output prediction
+
+### Advantages of RNN
+
+- Processes sequential data.
+- Maintains information from previous time steps.
+- Can process variable-length sequences.
+- Shares parameters across time steps.
+
+### Disadvantages of RNN
+
+- Can struggle with long-term dependencies.
+- Suffers from vanishing and exploding gradients.
+- Sequential computation limits parallelization.
+- Earlier information can become difficult to preserve.
+
+## 4. Vanishing Gradient Problem
+
+The vanishing gradient problem occurs when gradients become extremely small during backpropagation through many time steps.
+
+As a result, earlier layers or time steps receive very small updates during training.
+
+This makes it difficult for the model to learn long-term dependencies.
+
+### Example
+
+Consider:
+
+"The student who studied artificial intelligence for several months and completed many challenging projects finally passed the examination."
+
+The model may struggle to retain information from the beginning of a long sequence when predicting something near the end.
+
+### Exploding Gradient Problem
+
+The opposite problem can also happen.
+
+Gradients become extremely large, resulting in unstable training.
+
+A common technique to address exploding gradients is gradient clipping.
+
+## 5. Long Short-Term Memory (LSTM)
+
+LSTM is a special type of RNN designed to learn long-term dependencies more effectively.
+
+It uses a memory cell and gates to control what information should be remembered, updated, or forgotten.
+
+### Three Main Gates in LSTM
+
+1. Forget Gate
+2. Input Gate
+3. Output Gate
+
+### 5.1 Forget Gate
+
+Determines which information from the previous cell state should be discarded.
+
+\[
+f_t = \sigma(W_f[h_{t-1},x_t]+b_f)
+\]
+
+### 5.2 Input Gate
+
+Determines what new information should be stored.
+
+\[
+i_t = \sigma(W_i[h_{t-1},x_t]+b_i)
+\]
+
+Candidate cell state:
+
+\[
+\tilde{C}_t = \tanh(W_C[h_{t-1},x_t]+b_C)
+\]
+
+### 5.3 Cell State Update
+
+Updates the memory cell.
+
+\[
+C_t=f_t*C_{t-1}+i_t*\tilde{C}_t
+\]
+
+### 5.4 Output Gate
+
+Determines what information should be used as the hidden state output.
+
+\[
+o_t=\sigma(W_o[h_{t-1},x_t]+b_o)
+\]
+
+\[
+h_t=o_t*\tanh(C_t)
+\]
+
+Where:
+
+- \(\sigma\) = Sigmoid activation function
+- \(\tanh\) = Hyperbolic tangent activation function
+- \(C_t\) = Current cell state
+- \(h_t\) = Current hidden state
+
+### Advantages of LSTM
+
+- Learns longer-term dependencies more effectively than a basic RNN.
+- Uses gates to control information flow.
+- Often works well for sequential prediction tasks.
+
+### Disadvantages of LSTM
+
+- More complex than a basic RNN.
+- Has more parameters.
+- Can be computationally expensive.
+- Sequential processing can make training slower.
+
+## 6. Gated Recurrent Unit (GRU)
+
+GRU is another RNN architecture designed to capture dependencies across sequences.
+
+It is simpler than LSTM and combines some of its memory-control mechanisms.
+
+GRU uses two main gates:
+
+1. Update Gate
+2. Reset Gate
+
+### 6.1 Update Gate
+
+Controls how much previous information should be retained and how much new information should be incorporated.
+
+\[
+z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
+\]
+
+### 6.2 Reset Gate
+
+Controls how much previous information should be used when calculating the candidate hidden state.
+
+\[
+r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
+\]
+
+### 6.3 Candidate Hidden State
+
+\[
+\tilde{h}_t=\tanh(W_hx_t+U_h(r_t*h_{t-1})+b_h)
+\]
+
+### 6.4 Final Hidden State
+
+One common GRU formulation is:
+
+\[
+h_t=(1-z_t)*h_{t-1}+z_t*\tilde{h}_t
+\]
+
+### Advantages of GRU
+
+- Simpler architecture than LSTM.
+- Usually has fewer parameters than a comparable LSTM.
+- Can train faster in some situations.
+- Captures sequential dependencies.
+
+## 7. RNN vs LSTM vs GRU
+
+| Feature | RNN | LSTM | GRU |
+|---|---|---|---|
+| Architecture | Simple | Complex | Moderate |
+| Gates | No | Three main gates | Two main gates |
+| Memory mechanism | Hidden state | Hidden state and cell state | Hidden state |
+| Long-term dependencies | Difficult | Better | Better |
+| Parameters | Fewer | More | Usually fewer than LSTM |
+| Training speed | Can be faster per step | Often slower | Often faster than LSTM |
+| Complexity | Low | High | Medium |
+
+There is no universally best architecture. The choice depends on the dataset, sequence length, task, and available computational resources.
+
+## 8. Attention Mechanism
+
+Attention is a technique that allows a model to focus on the most relevant parts of an input sequence when producing an output.
+
+Consider:
+
+"The animal did not cross the road because it was tired."
+
+To interpret "it", the model needs to identify the relevant context.
+
+Attention assigns different importance to different tokens based on their relevance to the current computation.
+
+### How Attention Works
+
+A common attention mechanism uses three components:
+
+- Query (Q)
+- Key (K)
+- Value (V)
+
+The attention calculation is:
+
+\[
+Attention(Q,K,V)=softmax\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\]
+
+Where:
+
+- Q = Query matrix
+- K = Key matrix
+- V = Value matrix
+- \(d_k\) = Dimension of the key vectors
+- \(K^T\) = Transpose of the key matrix
+
+The model calculates similarity between queries and keys, converts these scores into weights using softmax, and combines the value vectors.
+
+### Advantages of Attention
+
+- Helps focus on relevant information.
+- Captures relationships between different positions in a sequence.
+- Can improve performance on long sequences.
+- Forms the foundation of Transformer architectures.
+
+## 9. Sequence-to-Sequence (Seq2Seq) Models
+
+Sequence-to-Sequence models transform an input sequence into an output sequence.
+
+They commonly use an encoder-decoder architecture.
+
+### Encoder
+
+Processes the input sequence and creates a representation of it.
+
+### Decoder
+
+Uses the representation to generate the output sequence.
+
+Example: Machine Translation
+
+Input:
+
+"I love learning AI."
+
+Output:
+
+"J'aime apprendre l'IA."
+
+Traditional Seq2Seq systems often used RNN, LSTM, or GRU networks for their encoder and decoder.
+
+Attention can help the decoder focus on different parts of the input instead of relying only on one fixed-size representation.
+
+## 10. Practical Implementation Using PyTorch
+
+Let's build a simple RNN, LSTM, and GRU to understand their architectures.
+
+### Step 1: Install PyTorch
+
+```bash
+pip install torch
+```
+
+### Step 2: Import Libraries
+
+```python
+import torch
+import torch.nn as nn
+
+torch.manual_seed(42)
+```
+
+### Step 3: Create Sample Sequential Data
+
+Assume we have a batch of 32 sequences, each containing 10 time steps and 8 features.
+
+```python
+batch_size = 32
+sequence_length = 10
+input_size = 8
+hidden_size = 16
+
+X = torch.randn(
+    batch_size,
+    sequence_length,
+    input_size
+)
+
+print(X.shape)
+```
+
+Output:
+
+```text
+torch.Size([32, 10, 8])
+```
+
+### Step 4: Build an RNN
+
+```python
+rnn = nn.RNN(
+    input_size=input_size,
+    hidden_size=hidden_size,
+    batch_first=True
+)
+
+output, hidden = rnn(X)
+
+print("Output:", output.shape)
+print("Hidden:", hidden.shape)
+```
+
+### Step 5: Build an LSTM
+
+```python
+lstm = nn.LSTM(
+    input_size=input_size,
+    hidden_size=hidden_size,
+    batch_first=True
+)
+
+output, (hidden, cell) = lstm(X)
+
+print("Output:", output.shape)
+print("Hidden:", hidden.shape)
+print("Cell:", cell.shape)
+```
+
+### Step 6: Build a GRU
+
+```python
+gru = nn.GRU(
+    input_size=input_size,
+    hidden_size=hidden_size,
+    batch_first=True
+)
+
+output, hidden = gru(X)
+
+print("Output:", output.shape)
+print("Hidden:", hidden.shape)
+```
+
+### Understanding the Output Shapes
+
+For a single-layer, unidirectional network:
+
+- Output shape: `(batch_size, sequence_length, hidden_size)`
+- Hidden shape: `(1, batch_size, hidden_size)`
+
+LSTM also returns a cell state with the same shape as its hidden state.
+
+## 11. End-to-End Project: Sentiment Classification Using LSTM
+
+### Project Objective
+
+Build a deep learning model that classifies text as positive or negative.
+
+Workflow:
+
+1. Collect labeled text data.
+2. Clean and tokenize text.
+3. Build a vocabulary.
+4. Convert tokens into numerical sequences.
+5. Pad sequences to a consistent length.
+6. Build an embedding layer.
+7. Train an LSTM classifier.
+8. Evaluate model performance.
+
+### Step 1: Install Libraries
+
+```bash
+pip install torch pandas scikit-learn
+```
+
+### Step 2: Create a Small Illustrative Dataset
+
+```python
+texts = [
+    "I love this movie",
+    "This film is amazing",
+    "The experience was wonderful",
+    "I really enjoyed this product",
+    "The service is excellent",
+    "This movie is terrible",
+    "I hate this experience",
+    "The product is very bad",
+    "I am disappointed",
+    "This film is boring"
+]
+
+labels = [
+    1, 1, 1, 1, 1,
+    0, 0, 0, 0, 0
+]
+```
+
+Here:
+- 1 = Positive
+- 0 = Negative
+
+### Step 3: Tokenize and Build Vocabulary
+
+```python
+from collections import Counter
+
+tokenized_texts = [
+    text.lower().split()
+    for text in texts
+]
+
+counter = Counter(
+    word
+    for sentence in tokenized_texts
+    for word in sentence
+)
+
+vocab = {
+    word: index + 2
+    for index, (word, _) in enumerate(counter.items())
+}
+
+PAD_IDX = 0
+UNK_IDX = 1
+
+print(vocab)
+```
+
+### Step 4: Convert Text into Sequences
+
+```python
+sequences = [
+    [vocab.get(word, UNK_IDX) for word in sentence]
+    for sentence in tokenized_texts
+]
+
+print(sequences)
+```
+
+### Step 5: Pad Sequences
+
+```python
+from torch.nn.utils.rnn import pad_sequence
+
+tensor_sequences = [
+    torch.tensor(sequence, dtype=torch.long)
+    for sequence in sequences
+]
+
+X = pad_sequence(
+    tensor_sequences,
+    batch_first=True,
+    padding_value=PAD_IDX
+)
+
+y = torch.tensor(labels, dtype=torch.float32)
+
+print(X.shape)
+print(y.shape)
+```
+
+### Step 6: Split the Dataset
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+```
+
+### Step 7: Create the LSTM Model
+
+```python
+import torch.nn as nn
+
+class SentimentLSTM(nn.Module):
+
+    def __init__(
+        self,
+        vocab_size,
+        embedding_dim,
+        hidden_dim
+    ):
+        super().__init__()
+
+        self.embedding = nn.Embedding(
+            vocab_size,
+            embedding_dim,
+            padding_idx=PAD_IDX
+        )
+
+        self.lstm = nn.LSTM(
+            embedding_dim,
+            hidden_dim,
+            batch_first=True
+        )
+
+        self.fc = nn.Linear(hidden_dim, 1)
+
+    def forward(self, x):
+
+        embedded = self.embedding(x)
+
+        output, (hidden, cell) = self.lstm(embedded)
+
+        final_hidden = hidden[-1]
+
+        prediction = self.fc(final_hidden)
+
+        return prediction.squeeze(1)
+
+
+model = SentimentLSTM(
+    vocab_size=len(vocab) + 2,
+    embedding_dim=32,
+    hidden_dim=64
+)
+
+print(model)
+```
+
+### Step 8: Define Loss and Optimizer
+
+```python
+criterion = nn.BCEWithLogitsLoss()
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=0.001
+)
+```
+
+### Step 9: Train the Model
+
+```python
+epochs = 20
+
+for epoch in range(epochs):
+
+    model.train()
+
+    optimizer.zero_grad()
+
+    outputs = model(X_train)
+
+    loss = criterion(outputs, y_train)
+
+    loss.backward()
+
+    optimizer.step()
+
+    print(
+        f"Epoch {epoch + 1}/{epochs}, "
+        f"Loss: {loss.item():.4f}"
+    )
+```
+
+### Step 10: Evaluate the Model
+
+```python
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report
+)
+
+model.eval()
+
+with torch.no_grad():
+
+    logits = model(X_test)
+
+    probabilities = torch.sigmoid(logits)
+
+    predictions = (probabilities >= 0.5).int()
+
+print(
+    "Accuracy:",
+    accuracy_score(
+        y_test.numpy(),
+        predictions.numpy()
+    )
+)
+
+print(
+    classification_report(
+        y_test.numpy(),
+        predictions.numpy(),
+        zero_division=0
+    )
+)
+```
+
+**Important:** This is a learning demonstration, not a production-ready model. Ten examples are nowhere near enough to train a reliable LSTM. A real project needs a larger dataset, a validation set, proper text tokenization, padding and masking, careful hyperparameter tuning, and testing on unseen data.
+
+## 12. Common Applications of RNN, LSTM and GRU
+
+| Application | Description |
+|---|---|
+| Sentiment Analysis | Classifying opinions in text |
+| Language Modeling | Predicting the next token |
+| Machine Translation | Translating one language into another |
+| Speech Recognition | Converting audio into text |
+| Time-Series Forecasting | Predicting future values |
+| Text Generation | Generating sequences of text |
+| Sequence Classification | Classifying complete sequences |
+
+## 13. Common Mistakes in Deep Learning for NLP
+
+1. Ignoring the sequence length and padding strategy.
+2. Using an extremely small dataset.
+3. Forgetting to split data into training, validation, and test sets.
+4. Using the test set repeatedly for model tuning.
+5. Choosing hidden dimensions without experimentation.
+6. Ignoring class imbalance.
+7. Assuming LSTM always performs better than GRU.
+8. Forgetting to use `model.eval()` during evaluation.
+9. Not using `torch.no_grad()` during inference.
+10. Ignoring overfitting.
+
+## 14. Interview Questions and Answers
+
+**Q1. What is an RNN?**
+
+An RNN is a neural network designed to process sequential data by maintaining a hidden state across time steps.
+
+**Q2. Why do we use RNNs in NLP?**
+
+RNNs process words sequentially and maintain information from previous words, making them suitable for sequence-based tasks.
+
+**Q3. What is the vanishing gradient problem?**
+
+It occurs when gradients become extremely small during backpropagation, making it difficult for a network to learn long-term dependencies.
+
+**Q4. What is LSTM?**
+
+LSTM is a special type of RNN that uses gates and a memory cell to learn long-term dependencies more effectively.
+
+**Q5. What are the three gates in LSTM?**
+
+Forget Gate, Input Gate, and Output Gate.
+
+**Q6. What is GRU?**
+
+GRU is a gated recurrent architecture that uses update and reset gates to control information flow.
+
+**Q7. What is the difference between LSTM and GRU?**
+
+LSTM has a separate cell state and three main gates, whereas GRU uses a hidden state and two main gates. GRU is generally simpler.
+
+**Q8. What is Attention?**
+
+Attention allows a model to focus on the most relevant parts of an input sequence when producing an output.
+
+**Q9. What are Query, Key, and Value?**
+
+They are three representations used in attention calculations. Queries are compared with keys to produce weights, which are used to combine values.
+
+**Q10. What is Seq2Seq?**
+
+Seq2Seq is an encoder-decoder architecture that transforms an input sequence into an output sequence.
+
+**Q11. Why can LSTM learn long-term dependencies better than basic RNN?**
+
+Its memory cell and gates provide a more effective path for retaining and updating information across time steps.
+
+**Q12. What is gradient clipping?**
+
+Gradient clipping limits gradient magnitude to help prevent exploding gradients during training.
+
+**Q13. What is an embedding layer?**
+
+An embedding layer converts discrete token IDs into trainable dense numerical vectors.
+
+**Q14. Are RNNs still used today?**
+
+Yes. They remain useful in certain sequence-processing tasks, although Transformers are widely used in modern NLP.
+
+## 15. Practical Exercises
+
+### Exercise 1: RNN Implementation
+
+- Create sequential input data.
+- Build a basic RNN using PyTorch.
+- Print the output and hidden-state shapes.
+- Experiment with different sequence lengths.
+
+### Exercise 2: Compare RNN, LSTM and GRU
+
+Train all three architectures on the same sequential dataset.
+
+Compare:
+- Training time
+- Validation loss
+- Accuracy
+- Model parameters
+
+### Exercise 3: Sentiment Classification
+
+Build a sentiment classification model using:
+- RNN
+- LSTM
+- GRU
+
+Compare their results on the same dataset.
+
+### Exercise 4: Experiment with Embeddings
+
+Try different embedding dimensions:
+
+- 32
+- 64
+- 128
+- 256
+
+Observe how the embedding size affects training and evaluation.
+
+### Mini Project: Movie Review Sentiment Analysis
+
+Objective: Build a deep learning model that predicts whether a movie review is positive or negative.
+
+Suggested dataset: IMDb movie reviews.
+
+Workflow:
+
+1. Load the IMDb dataset.
+2. Clean and tokenize reviews.
+3. Build a vocabulary.
+4. Convert reviews into sequences.
+5. Pad sequences.
+6. Build an embedding layer.
+7. Train an LSTM or GRU.
+8. Evaluate using precision, recall, F1-score, and accuracy.
+9. Compare the architectures.
+10. Save the trained model.
+
+## 16. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| RNN | Neural network for sequential data |
+| Hidden State | Information passed between time steps |
+| Vanishing Gradient | Gradients become extremely small |
+| Exploding Gradient | Gradients become extremely large |
+| LSTM | RNN architecture with memory cells and gates |
+| Forget Gate | Controls what information to discard |
+| Input Gate | Controls what new information to store |
+| Output Gate | Controls the hidden-state output |
+| GRU | Gated recurrent architecture |
+| Update Gate | Controls information retention and updating |
+| Reset Gate | Controls use of previous information |
+| Attention | Focuses on relevant input representations |
+| Query | Representation used to retrieve relevant information |
+| Key | Representation compared with queries |
+| Value | Information combined using attention weights |
+| Seq2Seq | Encoder-decoder sequence architecture |
+| Embedding | Dense numerical representation of a token |
+
+## 17. Day 21 Summary
+
+Today, we learned:
+
+- Deep Learning fundamentals for NLP.
+- Why sequential models are useful.
+- Recurrent Neural Networks.
+- Vanishing and exploding gradients.
+- LSTM architecture and its three gates.
+- GRU architecture and its two gates.
+- Differences between RNN, LSTM and GRU.
+- Attention mechanisms.
+- Query, Key, and Value.
+- Sequence-to-Sequence models.
+- Practical PyTorch implementations.
+- An introductory LSTM sentiment classification project.
+
+### Key Takeaway
+
+RNNs introduced a way to process sequential information. LSTM and GRU improved the ability to preserve information across longer sequences. Attention introduced a more flexible way to focus on relevant information and helped establish the foundation for Transformer models.
+
+## 18. Next Day – Day 22
+
+**Transformers, BERT and Large Language Models (LLMs)**
+
+Topics to learn:
+
+1. Limitations of RNN, LSTM and GRU.
+2. What is the Transformer architecture?
+3. Self-attention.
+4. Multi-head attention.
+5. Positional encoding.
+6. Encoder and decoder architecture.
+7. BERT.
+8. GPT architecture.
+9. Pre-training and fine-tuning.
+10. Introduction to Large Language Models.
+11. Practical text classification using a pre-trained Transformer.
+
+**Goal:** Understand the architecture behind modern NLP systems and build a foundation for working with BERT, GPT, and LLM-based applications.
