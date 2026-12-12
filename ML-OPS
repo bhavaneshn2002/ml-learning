@@ -15675,3 +15675,1025 @@ Topics to learn:
 
 
 Goal: Understand the architecture behind modern NLP systems and build a foundation for working with BERT, GPT, and LLM-based applications.
+
+
+# Day 22 – Transformers, BERT and Large Language Models (LLMs)
+
+## 1. Introduction to Transformers
+
+Transformers are deep learning architectures designed to process sequential data, especially natural language.
+
+They were introduced in the 2017 research paper **"Attention Is All You Need."**
+
+Transformers became the foundation of many modern AI systems, including:
+- BERT
+- GPT
+- T5
+- LLaMA
+- Modern conversational AI systems
+
+### Why Do We Need Transformers?
+
+Before Transformers, NLP commonly used:
+- RNN
+- LSTM
+- GRU
+- Seq2Seq architectures
+
+These models process sequences step by step, which can make parallel processing difficult and long-range dependency learning challenging.
+
+Transformers address these limitations through attention mechanisms.
+
+### Advantages of Transformers
+
+1. Process multiple tokens in parallel during training.
+2. Capture relationships between tokens across a sequence.
+3. Learn contextual representations.
+4. Scale effectively with large datasets and computing resources.
+5. Support a wide range of NLP tasks.
+
+## 2. Transformer Architecture
+
+The original Transformer architecture consists of two major components:
+
+1. Encoder
+2. Decoder
+
+### Encoder
+
+The encoder processes the input sequence and produces contextual representations.
+
+It contains:
+- Multi-Head Self-Attention
+- Feed-Forward Neural Network
+- Residual Connections
+- Layer Normalization
+
+### Decoder
+
+The decoder generates output sequences.
+
+It contains:
+- Masked Multi-Head Self-Attention
+- Encoder-Decoder Attention
+- Feed-Forward Neural Network
+- Residual Connections
+- Layer Normalization
+
+### Simplified Architecture
+
+```text
+             INPUT TEXT
+                  |
+             Tokenization
+                  |
+           Token Embeddings
+                  |
+           Positional Encoding
+                  |
+          TRANSFORMER ENCODER
+                  |
+           Contextual Features
+                  |
+          TRANSFORMER DECODER
+                  |
+          Output Probabilities
+                  |
+          GENERATED TEXT
+```
+
+Note: This diagram represents the encoder-decoder Transformer concept. BERT is encoder-only, while GPT is decoder-only.
+
+## 3. Tokenization
+
+A Transformer does not directly process raw text.
+
+It first converts text into tokens and then maps those tokens to numerical token IDs.
+
+Example:
+
+```text
+Input:
+I love machine learning.
+
+Tokens:
+["I", "love", "machine", "learning", "."]
+
+Token IDs:
+[101, 2293, 3698, 4083, 1012]
+```
+
+The example IDs are illustrative; actual IDs depend on the tokenizer.
+
+### Common Tokenization Approaches
+
+| Tokenization | Description |
+|---|---|
+| Word-level | Splits text into words |
+| Character-level | Splits text into individual characters |
+| Subword-level | Splits words into smaller units |
+| Byte Pair Encoding (BPE) | Learns frequently occurring subword units |
+| WordPiece | Uses subword units, as in BERT |
+
+Subword tokenization helps models handle uncommon words and variations of familiar words.
+
+## 4. Word Embeddings
+
+Word embeddings convert token IDs into dense numerical vectors.
+
+For example:
+
+```text
+Token: Machine
+
+Embedding:
+[0.21, 0.45, -0.32, 0.78, ...]
+```
+
+Each token is represented by a vector.
+
+Traditional word embeddings such as Word2Vec generally assign a fixed vector to a word.
+
+Transformer models create contextual representations, meaning the representation of a token can depend on the surrounding tokens.
+
+Example:
+
+```text
+I deposited money at the bank.
+
+I sat near the river bank.
+```
+
+The contextual representation of "bank" can differ between these sentences.
+
+## 5. Positional Encoding
+
+Transformers process tokens in parallel and therefore need a mechanism to represent token positions.
+
+Positional encoding adds position-related information to token embeddings.
+
+The original Transformer used sinusoidal positional encoding.
+
+### Mathematical Formula
+
+For a position \(pos\) and embedding dimension \(i\):
+
+\[
+PE(pos,2i)=\sin\left(\frac{pos}{10000^{2i/d_{model}}}\right)
+\]
+
+\[
+PE(pos,2i+1)=\cos\left(\frac{pos}{10000^{2i/d_{model}}}\right)
+\]
+
+Where:
+- \(pos\) = Token position
+- \(i\) = Embedding dimension index
+- \(d_{model}\) = Embedding dimension
+
+Different Transformer architectures may use different positional representations, including learned positional embeddings and rotary positional embeddings.
+
+## 6. Self-Attention Mechanism
+
+Self-attention allows each token to consider information from other tokens in the same sequence.
+
+Example:
+
+"The cat sat on the mat because it was tired."
+
+The model can use surrounding context to understand which words are relevant to interpreting "it."
+
+Self-attention uses three representations:
+
+1. Query (Q)
+2. Key (K)
+3. Value (V)
+
+### Query
+
+Represents what information a token is looking for.
+
+### Key
+
+Represents what information a token can be matched against.
+
+### Value
+
+Contains the information that can be combined based on attention weights.
+
+### Scaled Dot-Product Attention
+
+\[
+Attention(Q,K,V)=
+softmax\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\]
+
+Step-by-step:
+
+1. Calculate similarity between queries and keys.
+2. Scale the scores using the square root of key dimension.
+3. Apply softmax to obtain attention weights.
+4. Multiply the weights by value vectors.
+5. Produce contextual representations.
+
+## 7. Multi-Head Attention
+
+Multi-Head Attention uses multiple attention heads to learn different relationships between tokens.
+
+For example, different heads may learn to focus on:
+- Grammatical relationships
+- Nearby words
+- Long-distance relationships
+- Other contextual patterns
+
+Each attention head performs its own attention calculation.
+
+The results are concatenated and projected into a final representation.
+
+### Formula
+
+\[
+MultiHead(Q,K,V)=
+Concat(head_1,\ldots,head_h)W^O
+\]
+
+Where:
+
+\[
+head_i=Attention(QW_i^Q,KW_i^K,VW_i^V)
+\]
+
+Multi-Head Attention helps the model represent different relationships simultaneously.
+
+## 8. Feed-Forward Neural Network
+
+After attention, Transformer layers apply a feed-forward neural network to each token representation.
+
+A common formulation is:
+
+\[
+FFN(x)=max(0,xW_1+b_1)W_2+b_2
+\]
+
+This is the original Transformer formulation using ReLU activation.
+
+Modern architectures may use other activation functions, such as GELU or SwiGLU.
+
+The feed-forward network transforms the token representations using learned parameters.
+
+## 9. Residual Connections and Layer Normalization
+
+Transformers use residual connections and normalization to support stable and effective training.
+
+### Residual Connections
+
+A residual connection adds a layer's input to its output.
+
+\[
+Output=Layer(x)+x
+\]
+
+It helps information and gradients flow through deeper networks.
+
+### Layer Normalization
+
+Layer normalization normalizes activations across the feature dimension for each individual example.
+
+It helps stabilize training.
+
+Transformer implementations vary in the ordering of normalization and residual operations.
+
+## 10. Encoder vs Decoder
+
+| Feature | Encoder | Decoder |
+|---|---|---|
+| Main purpose | Understand input | Generate output |
+| Attention | Usually bidirectional self-attention | Usually causal self-attention |
+| Input | Input tokens | Previously generated tokens |
+| Output | Contextual representations | Next-token predictions or output representations |
+| Example | BERT | GPT |
+
+There are also encoder-decoder architectures such as T5.
+
+## 11. BERT
+
+BERT stands for **Bidirectional Encoder Representations from Transformers**.
+
+It was introduced by Google in 2018.
+
+BERT uses the encoder portion of the Transformer architecture.
+
+It learns contextual representations by considering both left and right context.
+
+### Example
+
+```text
+The bank is near the river.
+```
+
+BERT uses context from both sides of a token to construct its representation.
+
+### BERT Architecture
+
+```text
+             INPUT TEXT
+                  |
+              TOKENIZER
+                  |
+             TOKEN IDs
+                  |
+           TOKEN EMBEDDINGS
+                  |
+          TRANSFORMER ENCODERS
+                  |
+        CONTEXTUAL REPRESENTATIONS
+                  |
+            TASK-SPECIFIC HEAD
+                  |
+              PREDICTION
+```
+
+### BERT Pre-training
+
+The original BERT was trained using two objectives:
+
+**1. Masked Language Modeling (MLM)**
+
+Some input tokens are masked, and the model learns to predict the original tokens.
+
+Example:
+
+```text
+Input:
+I love [MASK] learning.
+
+Target:
+machine
+```
+
+**2. Next Sentence Prediction (NSP)**
+
+The original BERT training objective also included predicting whether one sentence followed another in the original text.
+
+Later research found that NSP was not necessary for every successful BERT-style training approach.
+
+### Applications of BERT
+
+- Sentiment classification
+- Named Entity Recognition
+- Question answering
+- Text classification
+- Semantic search
+- Document understanding
+
+## 12. GPT
+
+GPT stands for **Generative Pre-trained Transformer**.
+
+GPT models use a decoder-only Transformer architecture.
+
+They are designed to generate text by predicting the next token based on previously available tokens.
+
+### How GPT Works
+
+Example:
+
+```text
+Input:
+Artificial intelligence is
+
+Possible next token:
+changing
+```
+
+The model generates tokens sequentially:
+
+```text
+Artificial intelligence is
+        |
+      changing
+        |
+       the
+        |
+       world
+```
+
+### GPT Architecture
+
+```text
+              INPUT TEXT
+                   |
+               TOKENIZER
+                   |
+              TOKEN IDs
+                   |
+             TOKEN EMBEDDINGS
+                   |
+          POSITIONAL INFORMATION
+                   |
+          TRANSFORMER DECODER
+           (CAUSAL ATTENTION)
+                   |
+          NEXT-TOKEN PROBABILITIES
+                   |
+             NEXT TOKEN
+                   |
+              GENERATION
+```
+
+### Causal Attention
+
+GPT uses causal masking to prevent a token from attending to future tokens during autoregressive generation.
+
+For example, when predicting the next word, the model can use previous tokens but cannot use future tokens that have not yet been generated.
+
+### Applications of GPT
+
+- Conversational AI
+- Code generation
+- Text summarization
+- Question answering
+- Content generation
+- Language translation
+- AI assistants
+
+## 13. BERT vs GPT
+
+| Feature | BERT | GPT |
+|---|---|---|
+| Architecture | Encoder-only | Decoder-only |
+| Attention | Bidirectional | Causal |
+| Main training objective | Masked language modeling | Next-token prediction |
+| Main strength | Contextual understanding | Text generation |
+| Common applications | Classification, NER | Chatbots, generation |
+| Output style | Contextual representations | Autoregressive token generation |
+
+This is a high-level comparison of the original model families. Modern models can include additional training stages and capabilities.
+
+## 14. What Are Large Language Models (LLMs)?
+
+Large Language Models are neural networks trained on large collections of text and other data to learn patterns in language.
+
+They can perform tasks such as:
+
+- Answering questions
+- Generating text
+- Summarizing documents
+- Translating languages
+- Writing code
+- Extracting information
+- Following instructions
+
+Examples of model families include:
+- GPT
+- BERT
+- LLaMA
+- T5
+- Gemini
+- Claude
+
+Not every language model is designed for text generation. For example, BERT is primarily an encoder-based representation model.
+
+## 15. Pre-training and Fine-tuning
+
+### Pre-training
+
+Pre-training teaches a model general patterns using a large dataset.
+
+Examples:
+- Predicting masked tokens
+- Predicting the next token
+
+### Fine-tuning
+
+Fine-tuning adapts an existing pre-trained model to a specific task using additional training data.
+
+Example:
+
+A pre-trained BERT model can be fine-tuned to classify customer reviews as positive or negative.
+
+### Workflow
+
+```text
+Large Text Dataset
+        |
+   Pre-training
+        |
+ Pre-trained Model
+        |
+   Fine-tuning
+        |
+ Task-specific Model
+        |
+   Evaluation
+        |
+    Deployment
+```
+
+### Pre-training vs Fine-tuning
+
+| Pre-training | Fine-tuning |
+|---|---|
+| Learns general patterns | Adapts to a specific task |
+| Usually uses large datasets | Often uses a smaller labeled dataset |
+| Computationally expensive | Usually less expensive |
+| Produces a general model | Produces a task-adapted model |
+
+## 16. Transfer Learning in NLP
+
+Transfer learning means reusing knowledge learned by a model on one task or dataset for another task.
+
+Example:
+
+1. Download a pre-trained BERT model.
+2. Add a classification head.
+3. Train it on labeled movie reviews.
+4. Evaluate its sentiment predictions.
+
+Benefits:
+- Less training data may be needed.
+- Training can be faster than training from scratch.
+- Stronger starting representations.
+- Useful for domain-specific NLP tasks.
+
+## 17. Practical Project 1: Text Classification Using Pre-trained BERT
+
+**Objective:** Fine-tune a pre-trained BERT model for sentiment classification.
+
+### Step 1: Install Libraries
+
+```bash
+pip install torch transformers datasets evaluate scikit-learn
+```
+
+### Step 2: Import Libraries
+
+```python
+import numpy as np
+import evaluate
+
+from datasets import load_dataset
+from transformers import (
+    AutoTokenizer,
+    AutoModelForSequenceClassification,
+    TrainingArguments,
+    Trainer
+)
+```
+
+### Step 3: Load IMDb Dataset
+
+```python
+dataset = load_dataset("imdb")
+
+print(dataset)
+```
+
+The IMDb dataset contains movie reviews with positive and negative labels.
+
+For a quick experiment, select smaller subsets:
+
+```python
+train_dataset = dataset["train"].shuffle(
+    seed=42
+).select(range(2000))
+
+test_dataset = dataset["test"].shuffle(
+    seed=42
+).select(range(500))
+```
+
+These subsets are only for experimentation, not a complete benchmark.
+
+### Step 4: Load Pre-trained Tokenizer
+
+```python
+model_name = "bert-base-uncased"
+
+tokenizer = AutoTokenizer.from_pretrained(
+    model_name
+)
+```
+
+### Step 5: Tokenize the Dataset
+
+```python
+def tokenize_function(examples):
+
+    return tokenizer(
+        examples["text"],
+        truncation=True,
+        padding="max_length",
+        max_length=128
+    )
+
+tokenized_train = train_dataset.map(
+    tokenize_function,
+    batched=True
+)
+
+tokenized_test = test_dataset.map(
+    tokenize_function,
+    batched=True
+)
+```
+
+### Step 6: Load Pre-trained BERT Model
+
+```python
+model = AutoModelForSequenceClassification.from_pretrained(
+    model_name,
+    num_labels=2
+)
+```
+
+The classification head is initialized for the two sentiment classes and needs to be trained.
+
+### Step 7: Define Evaluation Metrics
+
+```python
+accuracy_metric = evaluate.load("accuracy")
+f1_metric = evaluate.load("f1")
+
+def compute_metrics(eval_pred):
+
+    logits, labels = eval_pred
+
+    predictions = np.argmax(
+        logits,
+        axis=-1
+    )
+
+    accuracy = accuracy_metric.compute(
+        predictions=predictions,
+        references=labels
+    )
+
+    f1 = f1_metric.compute(
+        predictions=predictions,
+        references=labels
+    )
+
+    return {
+        "accuracy": accuracy["accuracy"],
+        "f1": f1["f1"]
+    }
+```
+
+### Step 8: Configure Training
+
+```python
+training_args = TrainingArguments(
+    output_dir="./bert-sentiment",
+    eval_strategy="epoch",
+    save_strategy="epoch",
+    learning_rate=2e-5,
+    per_device_train_batch_size=8,
+    per_device_eval_batch_size=8,
+    num_train_epochs=2,
+    weight_decay=0.01,
+    report_to="none"
+)
+```
+
+### Step 9: Create Trainer
+
+```python
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=tokenized_train,
+    eval_dataset=tokenized_test,
+    compute_metrics=compute_metrics
+)
+```
+
+### Step 10: Train and Evaluate
+
+```python
+trainer.train()
+
+results = trainer.evaluate()
+
+print(results)
+```
+
+### Step 11: Save the Model
+
+```python
+trainer.save_model("./saved-bert-model")
+
+tokenizer.save_pretrained(
+    "./saved-bert-model"
+)
+```
+
+**Important notes:**
+
+- This project requires downloading the IMDb dataset and the pre-trained model.
+- Training may require substantial memory and time. A GPU is recommended.
+- For a proper experiment, keep a separate validation set for model selection and reserve the test set for final evaluation.
+- The example uses a small subset to demonstrate fine-tuning, so its results should not be treated as representative benchmark performance.
+- If your installed Transformers version does not recognize `eval_strategy`, check the version documentation; older releases may use `evaluation_strategy`.
+
+## 18. Practical Project 2: Text Generation Using GPT-2
+
+**Objective:** Generate text using a pre-trained GPT-2 model.
+
+### Step 1: Install Transformers
+
+```bash
+pip install torch transformers
+```
+
+### Step 2: Load GPT-2
+
+```python
+from transformers import (
+    AutoTokenizer,
+    AutoModelForCausalLM
+)
+
+model_name = "openai-community/gpt2"
+
+tokenizer = AutoTokenizer.from_pretrained(
+    model_name
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_name
+)
+```
+
+### Step 3: Prepare Input Text
+
+```python
+prompt = "Artificial intelligence is transforming"
+
+inputs = tokenizer(
+    prompt,
+    return_tensors="pt"
+)
+```
+
+### Step 4: Generate Text
+
+```python
+outputs = model.generate(
+    **inputs,
+    max_new_tokens=50,
+    do_sample=True,
+    temperature=0.8,
+    top_p=0.9,
+    pad_token_id=tokenizer.eos_token_id
+)
+
+generated_text = tokenizer.decode(
+    outputs[0],
+    skip_special_tokens=True
+)
+
+print(generated_text)
+```
+
+### Understanding Generation Parameters
+
+| Parameter | Meaning |
+|---|---|
+| max_new_tokens | Maximum number of new tokens to generate |
+| do_sample | Enables sampling-based generation |
+| temperature | Controls randomness |
+| top_p | Restricts sampling to a probability-based token set |
+| pad_token_id | Identifies the padding token |
+
+A lower temperature generally produces more predictable outputs. A higher temperature generally produces more varied outputs.
+
+## 19. Common Challenges and Limitations of LLMs
+
+| Challenge | Explanation |
+|---|---|
+| Hallucination | Generates information that may be incorrect |
+| Bias | May reproduce biases in training data |
+| Context Window | Can only process a limited amount of context at once |
+| High Computational Cost | Large models require significant resources |
+| Data Privacy | Sensitive information must be handled carefully |
+| Outdated Knowledge | Knowledge may not reflect recent developments |
+| Prompt Sensitivity | Results can change depending on prompt wording |
+| Evaluation | Generated text can be difficult to evaluate objectively |
+
+LLMs generate statistically likely outputs; their responses should not automatically be treated as verified facts.
+
+## 20. Common Mistakes in Transformer Projects
+
+1. Confusing BERT and GPT architectures.
+2. Forgetting to use the tokenizer associated with the model.
+3. Ignoring maximum sequence length.
+4. Forgetting attention masks.
+5. Training without a validation set.
+6. Using test data during model selection.
+7. Choosing a model that is too large for available hardware.
+8. Assuming that a pre-trained model is automatically suitable for every domain.
+9. Treating generated outputs as guaranteed factual information.
+10. Ignoring inference latency and memory requirements.
+
+## 21. Interview Questions and Answers
+
+**Q1. What is a Transformer?**
+
+A Transformer is a neural network architecture based on attention mechanisms that processes relationships between tokens in a sequence.
+
+**Q2. Who introduced Transformers?**
+
+The Transformer architecture was introduced in the 2017 research paper "Attention Is All You Need."
+
+**Q3. What are the main components of the original Transformer?**
+
+Encoder and decoder.
+
+**Q4. What is self-attention?**
+
+Self-attention calculates relationships between tokens in a sequence and uses them to create contextual representations.
+
+**Q5. What are Query, Key, and Value?**
+
+Query and Key are compared to calculate attention weights. Value vectors are combined using those weights.
+
+**Q6. What is Multi-Head Attention?**
+
+It performs several attention calculations in parallel so the model can represent different relationships between tokens.
+
+**Q7. Why is positional encoding required?**
+
+It provides information about token positions because attention alone does not inherently represent sequence order.
+
+**Q8. What is BERT?**
+
+BERT is an encoder-only Transformer model that learns bidirectional contextual representations.
+
+**Q9. What is GPT?**
+
+GPT is a decoder-only Transformer model trained to predict the next token and generate text autoregressively.
+
+**Q10. What is Masked Language Modeling?**
+
+It is a training objective where selected tokens are masked and the model learns to predict the original tokens.
+
+**Q11. What is causal attention?**
+
+Causal attention prevents a token from accessing future tokens during autoregressive generation.
+
+**Q12. What is fine-tuning?**
+
+Fine-tuning adapts a pre-trained model to a specific task using additional training data.
+
+**Q13. What is transfer learning?**
+
+Transfer learning reuses knowledge learned from one task or dataset to improve performance on another task.
+
+**Q14. What is an LLM?**
+
+A Large Language Model is a neural network trained on large datasets to learn language patterns and perform language-related tasks.
+
+**Q15. What is the difference between BERT and GPT?**
+
+BERT uses an encoder-only architecture and bidirectional attention, while GPT uses a decoder-only architecture and causal attention.
+
+**Q16. What is hallucination in LLMs?**
+
+Hallucination occurs when an LLM generates information that sounds plausible but is incorrect or unsupported.
+
+**Q17. What is the context window?**
+
+The context window is the amount of tokenized input and generated content a model can process within a given interaction.
+
+**Q18. What is an attention mask?**
+
+An attention mask indicates which tokens should be considered and which positions should be ignored, such as padding tokens.
+
+## 22. Practical Exercises
+
+### Exercise 1: Understand Transformer Tokenization
+
+- Load a BERT tokenizer.
+- Tokenize five different sentences.
+- Print tokens and token IDs.
+- Compare word-level and subword tokenization.
+
+### Exercise 2: BERT vs GPT
+
+Compare BERT and GPT in terms of:
+- Architecture
+- Attention
+- Training objectives
+- Applications
+- Output behavior
+
+### Exercise 3: Fine-tune BERT
+
+Build a sentiment classification model using IMDb reviews.
+
+Experiment with:
+- Learning rate
+- Batch size
+- Number of epochs
+- Maximum sequence length
+
+Compare accuracy and F1-score.
+
+### Exercise 4: GPT Text Generation
+
+Use GPT-2 to generate text from different prompts.
+
+Experiment with:
+- Temperature
+- Top-p
+- Maximum new tokens
+
+Observe how generation changes.
+
+### Mini Project: Customer Review Classification Using BERT
+
+**Objective:** Build a Transformer-based sentiment classifier for customer reviews.
+
+Workflow:
+
+1. Collect a labeled review dataset.
+2. Explore and clean the dataset.
+3. Load a pre-trained BERT tokenizer.
+4. Tokenize the reviews.
+5. Load BERT with a classification head.
+6. Fine-tune the model.
+7. Evaluate using precision, recall, F1-score, and accuracy.
+8. Compare against a TF-IDF + Logistic Regression baseline.
+9. Save the model and tokenizer.
+10. Test on new customer reviews.
+
+## 23. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Transformer | Attention-based neural network architecture |
+| Encoder | Processes input into contextual representations |
+| Decoder | Generates output sequences |
+| Tokenization | Converts text into tokens |
+| Token IDs | Numerical identifiers for tokens |
+| Embeddings | Dense numerical representations |
+| Positional Encoding | Adds information about token positions |
+| Self-Attention | Learns relationships between tokens |
+| Query | Representation used to retrieve information |
+| Key | Representation used for matching |
+| Value | Information combined using attention weights |
+| Multi-Head Attention | Multiple attention mechanisms operating in parallel |
+| BERT | Encoder-only Transformer model |
+| GPT | Decoder-only Transformer model |
+| MLM | Masked Language Modeling |
+| Causal Attention | Prevents access to future tokens |
+| LLM | Large Language Model |
+| Pre-training | Learning general patterns from large datasets |
+| Fine-tuning | Adapting a pre-trained model to a task |
+| Transfer Learning | Reusing knowledge from a previous task |
+| Hallucination | Generation of unsupported or incorrect information |
+
+## 24. Day 22 Summary
+
+Today, we learned:
+
+- Transformer architecture and its history.
+- Encoder and decoder components.
+- Tokenization and embeddings.
+- Positional encoding.
+- Self-attention and Multi-Head Attention.
+- Query, Key, and Value.
+- Feed-forward networks.
+- Residual connections and layer normalization.
+- BERT and GPT architectures.
+- Masked Language Modeling and next-token prediction.
+- LLMs, pre-training, and fine-tuning.
+- Transfer learning.
+- Practical BERT classification and GPT-2 text generation.
+
+### Key Takeaway
+
+Transformers changed NLP by using attention mechanisms to learn relationships between tokens. BERT uses bidirectional encoder representations for understanding tasks, while GPT uses causal decoder architecture for text generation. These architectures form an important foundation for modern LLM applications.
+
+## 25. Next Day – Day 23
+
+**Large Language Models in Practice: Prompt Engineering, Hugging Face and LLM Applications**
+
+Topics to learn:
+
+1. How to use the Hugging Face ecosystem.
+2. Hugging Face Model Hub and Datasets.
+3. Loading pre-trained models and tokenizers.
+4. Pipeline API.
+5. Prompt engineering fundamentals.
+6. Zero-shot prompting.
+7. Few-shot prompting.
+8. Role-based prompting.
+9. Structured output and JSON prompting.
+10. Temperature and token generation settings.
+11. Inference using pre-trained LLMs.
+12. Introduction to embeddings and semantic search.
+13. Building a practical AI text assistant.
+
+**Goal:** Move beyond understanding Transformer architecture and learn how to use existing pre-trained models to build practical AI applications.
