@@ -16674,7 +16674,6 @@ Today, we learned:
 
 ### Key Takeaway
 
-Transformers changed NLP by using attention mechanisms to learn relationships between tokens. BERT uses bidirectional encoder representations for understanding tasks, while GPT uses causal decoder architecture for text generation. These architectures form an important foundation for modern LLM applications.
 
 ## 25. Next Day – Day 23
 
