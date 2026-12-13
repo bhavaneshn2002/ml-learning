@@ -18098,20 +18098,4 @@ Therefore, evaluate retrieval and generation separately.
 - Evaluate answer faithfulness.
 - Monitor latency and cost.
 
-## 22. Interview Questions and Answers
 
-**Q1. What is RAG?**
-
-RAG stands for Retrieval-Augmented Generation. It combines information retrieval with LLM generation to provide external information as context when answering questions.
-
-**Q2. Why do we use RAG?**
-
-We use RAG to give LLMs access to external, private or frequently updated information without necessarily retraining the entire model.
-
-**Q3. What are the two main stages of RAG?**
-
-The two main stages are indexing and retrieval-generation.
-
-**Q4. What is document chunking?**
-
-Document chunking divides large documents into smaller sections
