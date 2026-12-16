@@ -21230,3 +21230,2195 @@ Topics to cover:
 
 **Learning Journey:** Day 05 – Decision Trees Completed.
 **Focus:** Understanding tree-based learning, impurity measures, information gain, pruning, and classification and regression using Python.
+
+
+# Day 28 – LLM Deployment, Inference Optimization and MLOps for Generative AI
+
+## 1. What is LLM Deployment?
+
+**LLM Deployment** is the process of making a trained or fine-tuned Large Language Model available for real-world applications.
+
+During development, we may run an LLM inside a Python notebook or local environment. However, real-world applications require users, applications, or other systems to access the model through an interface such as an API.
+
+For example, suppose we have fine-tuned a language model to answer customer-support questions.
+
+We need to:
+
+1. Load the trained model.
+2. Prepare the inference environment.
+3. Configure the tokenizer.
+4. Expose the model through an API.
+5. Connect the API to a frontend application.
+6. Monitor model performance.
+7. Optimize inference speed and cost.
+8. Maintain and update the deployed model.
+
+### Example: Development vs Production
+
+**Development environment**
+
+```python
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="gpt2"
+)
+
+result = generator(
+    "Artificial intelligence is",
+    max_new_tokens=50
+)
+
+print(result)
+```
+
+The model runs directly inside a Python application.
+
+**Production environment**
+
+```text
+              User
+               |
+               v
+          Web Application
+               |
+               v
+            FastAPI
+               |
+               v
+          Model Server
+               |
+               v
+             LLM
+               |
+               v
+          Generated Output
+               |
+               v
+              User
+```
+
+The model is accessible to multiple users through an API.
+
+**Key takeaway:** Training a model creates the model. Deployment makes the model usable by real applications and users.
+
+## 2. What is Inference?
+
+**Inference** is the process of using a trained machine learning model to generate predictions or outputs from new input data.
+
+In LLMs, inference means generating text or other outputs using an already-trained language model.
+
+### Example
+
+Suppose we have a trained language model.
+
+Input:
+
+```text
+What is machine learning?
+```
+
+Model output:
+
+```text
+Machine learning is a branch of artificial intelligence
+that enables systems to learn patterns from data.
+```
+
+The model is not being trained again. It is using its existing learned parameters to generate a response.
+
+### Training vs Inference
+
+| Feature | Training | Inference |
+|---|---|---|
+| Purpose | Learn model parameters | Generate predictions |
+| Input | Training dataset | New user input |
+| Parameters | Updated | Normally unchanged |
+| Computation | Forward and backward passes | Forward passes |
+| Resources | Often very demanding | Depends on model and workload |
+| Example | Fine-tuning GPT-2 | Asking GPT-2 a question |
+
+### Training workflow
+
+```text
+Training Dataset
+       |
+       v
+  Tokenization
+       |
+       v
+  Forward Pass
+       |
+       v
+ Calculate Loss
+       |
+       v
+ Backpropagation
+       |
+       v
+ Update Parameters
+       |
+       v
+ Trained Model
+```
+
+### Inference workflow
+
+```text
+       User Input
+            |
+            v
+       Tokenization
+            |
+            v
+       Trained Model
+            |
+            v
+      Text Generation
+            |
+            v
+       Final Output
+```
+
+**Important:** Inference normally does not update the model's weights.
+
+## 3. What is Model Serving?
+
+**Model Serving** is the process of making a trained model available to applications through an interface such as an API or inference server.
+
+A model may be stored locally or in cloud storage. A serving system loads the model and handles incoming requests.
+
+### Example
+
+Suppose a company develops an AI chatbot.
+
+Different users send requests:
+
+```text
+User 1: Explain Python.
+User 2: Explain SQL.
+User 3: Explain machine learning.
+```
+
+The model-serving system receives these requests and returns generated responses.
+
+### Model-serving architecture
+
+```text
+               Users
+                  |
+                  v
+             API Gateway
+                  |
+                  v
+            Load Balancer
+                  |
+          +-------+-------+
+          |       |       |
+          v       v       v
+       Server  Server  Server
+          1       2       3
+          |       |       |
+          +-------+-------+
+                  |
+                  v
+              LLM Model
+                  |
+                  v
+             Generated Text
+```
+
+### Common model-serving technologies
+
+| Technology | Purpose |
+|---|---|
+| FastAPI | Build Python APIs |
+| Hugging Face TGI | Serve generative AI models |
+| vLLM | High-throughput LLM inference |
+| NVIDIA Triton | Serve machine learning models |
+| Ollama | Run and serve LLMs locally |
+| TorchServe | Serve PyTorch models |
+
+The appropriate serving technology depends on model architecture, hardware, throughput, latency, and deployment requirements.
+
+## 4. What is Batch Inference vs Real-Time Inference?
+
+There are two common ways to process inference requests.
+
+### A. Batch Inference
+
+Batch inference means processing multiple inputs together.
+
+Example:
+
+A company wants to classify 100,000 customer reviews.
+
+Instead of sending one review at a time, the application processes groups of reviews.
+
+```text
+         100,000 Reviews
+                 |
+                 v
+           Batch Processor
+                 |
+       +---------+---------+
+       |         |         |
+       v         v         v
+     Batch 1   Batch 2   Batch 3
+       |         |         |
+       +---------+---------+
+                 |
+                 v
+          Model Predictions
+                 |
+                 v
+          Store Predictions
+```
+
+**Advantages:**
+
+- Efficient resource utilization.
+- Suitable for large datasets.
+- Can reduce processing overhead.
+- Useful for scheduled jobs.
+
+**Disadvantages:**
+
+- Users do not receive immediate responses.
+- Results may be delayed.
+- Requires batch scheduling and monitoring.
+
+### B. Real-Time Inference
+
+Real-time inference processes a request when it arrives.
+
+Example:
+
+A user asks a chatbot a question and expects an immediate response.
+
+```text
+User Request
+     |
+     v
+   API
+     |
+     v
+   Model
+     |
+     v
+ Prediction
+     |
+     v
+User Response
+```
+
+**Advantages:**
+
+- Immediate response.
+- Suitable for interactive applications.
+- Supports chatbots and recommendation APIs.
+
+**Disadvantages:**
+
+- Requires low-latency infrastructure.
+- Resource requirements can vary.
+- Handling many simultaneous requests is challenging.
+
+### Batch vs Real-Time
+
+| Feature | Batch Inference | Real-Time Inference |
+|---|---|---|
+| Processing | Groups of requests | Individual incoming requests |
+| Response | Delayed | Immediate or near real-time |
+| Latency requirement | Less strict | Usually strict |
+| Throughput | Often high | Depends on serving capacity |
+| Example | Sentiment analysis of reviews | Customer chatbot |
+| Scheduling | Common | Request-driven |
+
+## 5. What is Latency and Throughput?
+
+These are two important metrics used to evaluate inference performance.
+
+### A. Latency
+
+**Latency** is the time taken to process a request and return a response.
+
+Example:
+
+A chatbot receives a request and returns its answer in 2 seconds.
+
+Latency = 2 seconds.
+
+For LLMs, we should distinguish between:
+
+- Time to First Token (TTFT): Time from receiving the request until the first generated token.
+- Inter-Token Latency (ITL): Time between consecutive generated tokens.
+- End-to-End Latency: Total time required to finish generating the response.
+
+### B. Throughput
+
+**Throughput** measures how much work a system processes within a given period.
+
+For an LLM, common throughput metrics include:
+
+- Requests per second.
+- Tokens per second.
+- Generated tokens per second.
+- Total processed tokens per second.
+
+Example:
+
+A model generates 1,000 tokens in 10 seconds.
+
+\[
+Throughput = \frac{1000}{10}
+\]
+
+\[
+Throughput = 100 \text{ tokens/second}
+\]
+
+### Latency vs Throughput
+
+| Metric | Meaning | Example |
+|---|---|---|
+| Latency | Time for one request | 2 seconds |
+| Throughput | Work completed per second | 100 tokens/second |
+| TTFT | Time to first generated token | 300 ms |
+| ITL | Time between generated tokens | 40 ms |
+
+**Important:** Low latency and high throughput are different objectives. A system may optimize one at the expense of the other.
+
+## 6. What is GPU Acceleration in LLM Inference?
+
+LLMs contain large numbers of parameters and perform extensive mathematical operations.
+
+GPUs are designed to execute many numerical operations in parallel, making them particularly useful for neural network inference.
+
+### CPU vs GPU
+
+| Feature | CPU | GPU |
+|---|---|---|
+| Processing | General-purpose | Highly parallel |
+| Cores | Fewer powerful cores | Many smaller processing units |
+| LLM inference | Suitable for smaller models | Often preferred for larger models |
+| Memory | System RAM | GPU VRAM |
+| Cost | Often cheaper to start | Can be expensive |
+| Example | Local small-model inference | Large-model serving |
+
+### Why does an LLM need GPU memory?
+
+Consider a model with 7 billion parameters.
+
+If each parameter uses 16 bits:
+
+\[
+7B \times 2 \text{ bytes}
+\]
+
+\[
+= 14 \text{ GB}
+\]
+
+This is approximately the storage needed for the model weights alone.
+
+Additional memory is needed for:
+
+- KV cache.
+- Activations and intermediate tensors.
+- Runtime overhead.
+- Temporary buffers.
+- Other serving requirements.
+
+Therefore, a 7B model may require more than 14 GB of VRAM when running in FP16.
+
+**Important:** Model size alone does not determine the full GPU memory requirement.
+
+## 7. What is Quantization?
+
+**Quantization** is a technique that reduces the numerical precision used to represent model parameters.
+
+It can reduce model memory requirements and sometimes improve inference speed.
+
+### Example
+
+A model normally stores parameters using FP32 (32-bit floating-point values).
+
+We can reduce the precision to:
+
+- FP16 – 16 bits.
+- BF16 – 16 bits.
+- INT8 – 8 bits.
+- INT4 – 4 bits.
+
+### Memory comparison
+
+Consider a model with 7 billion parameters.
+
+| Precision | Approximate weight memory |
+|---|---:|
+| FP32 | 28 GB |
+| FP16 | 14 GB |
+| BF16 | 14 GB |
+| INT8 | 7 GB |
+| INT4 | 3.5 GB |
+
+These are theoretical decimal estimates for weights only. Actual memory use depends on quantization metadata, alignment, architecture, and runtime overhead.
+
+### How quantization works
+
+```text
+       Original Model
+         FP32 Weights
+               |
+               v
+        Quantization
+               |
+       +-------+-------+
+       |       |       |
+       v       v       v
+      FP16    INT8    INT4
+       |       |       |
+       +-------+-------+
+               |
+               v
+        Smaller Model
+               |
+               v
+       Faster or Cheaper
+          Inference
+```
+
+### Advantages
+
+1. Reduces model memory.
+2. Can reduce inference cost.
+3. Allows some models to run on smaller GPUs.
+4. Can improve inference performance on suitable hardware.
+
+### Disadvantages
+
+1. May reduce model accuracy.
+2. Can introduce numerical errors.
+3. Some hardware may not efficiently support every precision.
+4. Requires evaluation after quantization.
+
+**Important:** Quantization does not automatically make every model faster. Performance depends on hardware and inference software.
+
+## 8. What is KV Cache?
+
+**KV Cache** stands for Key-Value Cache.
+
+It is a technique used during autoregressive text generation to avoid repeatedly calculating attention keys and values for previously processed tokens.
+
+### Why is KV Cache important?
+
+LLMs generate text token by token.
+
+For example:
+
+```text
+Input:
+Explain machine learning.
+
+Generated:
+Machine
+Machine learning
+Machine learning is
+Machine learning is a
+Machine learning is a field...
+```
+
+Without caching, the model may repeatedly calculate attention information for earlier tokens.
+
+KV Cache stores previously computed key and value tensors so they can be reused during subsequent generation steps.
+
+### Simplified workflow
+
+**Without KV Cache**
+
+```text
+Token 1
+   |
+Recalculate previous context
+
+Token 2
+   |
+Recalculate previous context
+
+Token 3
+   |
+Recalculate previous context
+```
+
+**With KV Cache**
+
+```text
+Token 1
+   |
+Calculate K and V
+   |
+Store in Cache
+   |
+Token 2
+   |
+Reuse Previous K and V
+   |
+Calculate New K and V
+   |
+Update Cache
+```
+
+### Benefits
+
+- Reduces repeated computation.
+- Improves generation efficiency.
+- Helps reduce decoding latency.
+
+### Limitation
+
+KV Cache consumes GPU memory.
+
+Longer prompts and longer generated sequences generally require more cache memory.
+
+This becomes especially important when serving many users simultaneously.
+
+## 9. What is Batching in LLM Inference?
+
+Batching means processing multiple inference requests together to improve hardware utilization.
+
+### A. Static Batching
+
+Static batching collects a fixed group of requests and processes them together.
+
+Example:
+
+```text
+Request 1
+Request 2
+Request 3
+Request 4
+    |
+    v
+Static Batch
+    |
+    v
+   LLM
+    |
+    v
+Responses
+```
+
+The limitation is that requests may finish at different times.
+
+### B. Dynamic Batching
+
+Dynamic batching groups requests that arrive within a configurable time window.
+
+It is useful when incoming traffic changes over time.
+
+### C. Continuous Batching
+
+Continuous batching is especially useful for LLM generation.
+
+Instead of waiting for an entire batch to finish, the serving system can add new requests as existing requests complete.
+
+```text
+Initial Batch:
+Request A
+Request B
+Request C
+
+A finishes.
+
+New Request D enters.
+
+Updated Batch:
+Request B
+Request C
+Request D
+
+B finishes.
+
+New Request E enters.
+
+Updated Batch:
+Request C
+Request D
+Request E
+```
+
+This can improve GPU utilization and overall throughput.
+
+**Important:** Continuous batching is one of the important techniques used by modern LLM serving systems such as vLLM.
+
+## 10. What is vLLM?
+
+**vLLM** is an open-source library designed for efficient and high-throughput LLM inference and serving.
+
+It is widely used when developers need to serve language models to multiple users.
+
+### Why use vLLM?
+
+- Efficient memory management.
+- Continuous batching.
+- High-throughput inference.
+- OpenAI-compatible API serving.
+- Support for many popular language models.
+
+### What is PagedAttention?
+
+PagedAttention is an attention-memory management technique used by vLLM.
+
+It manages KV cache memory in smaller blocks rather than requiring large contiguous memory allocations.
+
+This can reduce memory fragmentation and improve memory utilization.
+
+### Simplified architecture
+
+```text
+          User Requests
+                 |
+                 v
+           vLLM Server
+                 |
+                 v
+         Request Scheduler
+                 |
+                 v
+          Continuous Batch
+                 |
+                 v
+           PagedAttention
+                 |
+                 v
+             GPU Model
+                 |
+                 v
+           Generated Text
+```
+
+### Install vLLM
+
+```bash
+pip install vllm
+```
+
+The supported installation depends on the operating system, Python version, CUDA version, and GPU architecture. Check the official installation instructions before installing.
+
+### Example: Serve a model
+
+```bash
+vllm serve Qwen/Qwen2.5-1.5B-Instruct
+```
+
+This is an illustrative model-serving command. Model availability and hardware compatibility should be verified before running it.
+
+### Example: Send a request to the API
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8000/v1",
+    api_key="EMPTY"
+)
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen2.5-1.5B-Instruct",
+    messages=[
+        {
+            "role": "user",
+            "content": "Explain artificial intelligence."
+        }
+    ]
+)
+
+print(response.choices[0].message.content)
+```
+
+The client sends a request to the locally running vLLM server.
+
+## 11. What is Hugging Face Model Deployment?
+
+Hugging Face provides tools and infrastructure for working with machine learning models.
+
+Important tools include:
+
+- Transformers.
+- Hugging Face Hub.
+- Text Generation Inference.
+- Inference Endpoints.
+- Spaces.
+
+### A. Hugging Face Transformers
+
+The Transformers library provides pretrained models and pipelines for tasks such as:
+
+- Text generation.
+- Text classification.
+- Question answering.
+- Summarization.
+- Translation.
+
+### B. Hugging Face Hub
+
+The Hub is a platform for sharing and downloading models and datasets.
+
+### C. Text Generation Inference (TGI)
+
+TGI is a serving solution for deploying and running supported generative AI models.
+
+### D. Inference Endpoints
+
+Hugging Face Inference Endpoints provide managed infrastructure for deploying supported models.
+
+### Example: Load a model using Transformers
+
+Install dependencies:
+
+```bash
+pip install transformers torch
+```
+
+Python:
+
+```python
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="gpt2"
+)
+
+result = generator(
+    "Artificial intelligence is",
+    max_new_tokens=50,
+    do_sample=True
+)
+
+print(result[0]["generated_text"])
+```
+
+This example downloads a small pretrained model and performs text generation.
+
+## 12. What is FastAPI?
+
+**FastAPI** is a Python web framework used to build APIs.
+
+It is commonly used to expose machine learning models to external applications.
+
+### Why use FastAPI for AI applications?
+
+- Simple API development.
+- Automatic API documentation.
+- Request validation.
+- Asynchronous endpoint support.
+- Integration with Python ML libraries.
+
+### Example: Build an LLM API
+
+Install:
+
+```bash
+pip install fastapi uvicorn transformers torch
+```
+
+Create `main.py`:
+
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+from transformers import pipeline
+
+app = FastAPI()
+
+generator = pipeline(
+    "text-generation",
+    model="gpt2"
+)
+
+
+class UserRequest(BaseModel):
+    prompt: str
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "LLM API is running"
+    }
+
+
+@app.post("/generate")
+def generate_text(request: UserRequest):
+
+    result = generator(
+        request.prompt,
+        max_new_tokens=50
+    )
+
+    return {
+        "generated_text": result[0]["generated_text"]
+    }
+```
+
+Run the application:
+
+```bash
+uvicorn main:app --reload
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+FastAPI automatically provides interactive API documentation.
+
+### How does it work?
+
+1. User sends a request.
+2. FastAPI receives the prompt.
+3. Pydantic validates the input.
+4. The model generates text.
+5. FastAPI returns the output as JSON.
+
+**Production consideration:** Load the model once during application startup rather than loading it for every request. Also configure request limits, authentication, timeouts, concurrency controls, and error handling.
+
+## 13. What is Docker in LLM Deployment?
+
+**Docker** is a platform used to package applications and their dependencies into containers.
+
+An AI application may require:
+
+- Python.
+- PyTorch.
+- Transformers.
+- FastAPI.
+- Model dependencies.
+- System libraries.
+
+Without containerization, different environments may have different package versions and configurations.
+
+Docker helps make deployment more consistent.
+
+### Traditional deployment
+
+```text
+Developer Machine
+    |
+    v
+Different Dependencies
+    |
+    v
+Application Problems
+```
+
+### Docker deployment
+
+```text
+       Application
+            |
+            v
+      Docker Image
+            |
+            v
+       Container
+            |
+       +----+----+
+       |         |
+       v         v
+     Local     Cloud
+     Server    Server
+```
+
+### Example: Dockerfile
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+Create `requirements.txt`:
+
+```text
+fastapi
+uvicorn
+transformers
+torch
+```
+
+Build the Docker image:
+
+```bash
+docker build -t llm-api .
+```
+
+Run the container:
+
+```bash
+docker run -p 8000:8000 llm-api
+```
+
+The API becomes accessible through:
+
+```text
+http://localhost:8000
+```
+
+**Important:** This example is suitable as a learning starting point. Production deployments need a suitable model-storage strategy, hardware configuration, security controls, health checks, and dependency version pinning.
+
+## 14. What is MLOps?
+
+**MLOps stands for Machine Learning Operations.**
+
+It combines machine learning development with software engineering and operational practices.
+
+Its purpose is to manage the complete machine learning lifecycle.
+
+### Traditional ML development
+
+```text
+Data Collection
+      |
+      v
+Data Cleaning
+      |
+      v
+Model Training
+      |
+      v
+Model Evaluation
+      |
+      v
+Deployment
+```
+
+### MLOps workflow
+
+```text
+       Data Collection
+              |
+              v
+         Data Validation
+              |
+              v
+        Model Training
+              |
+              v
+       Model Evaluation
+              |
+              v
+        Model Registry
+              |
+              v
+          Deployment
+              |
+              v
+          Monitoring
+              |
+              v
+       Retraining / Update
+              |
+              +------> New Model
+```
+
+### Main MLOps components
+
+| Component | Purpose |
+|---|---|
+| Data Versioning | Track dataset versions |
+| Experiment Tracking | Record model experiments |
+| Model Registry | Manage trained models |
+| CI/CD | Automate testing and deployment |
+| Monitoring | Track model performance |
+| Model Validation | Check model quality |
+| Retraining | Update models when required |
+
+### Common MLOps tools
+
+| Tool | Purpose |
+|---|---|
+| MLflow | Experiment tracking and model management |
+| DVC | Data and model versioning |
+| Git | Source code version control |
+| Docker | Containerization |
+| Kubernetes | Container orchestration |
+| Airflow | Workflow orchestration |
+| FastAPI | Model API |
+| Prometheus | Metrics monitoring |
+| Grafana | Monitoring dashboards |
+
+## 15. What is LLMOps?
+
+**LLMOps stands for Large Language Model Operations.**
+
+It extends operational practices to applications built using large language models.
+
+Traditional MLOps focuses on managing the machine learning lifecycle.
+
+LLMOps additionally deals with challenges specific to generative AI applications.
+
+### Important LLMOps components
+
+1. Prompt management.
+2. Model versioning.
+3. LLM deployment.
+4. Inference optimization.
+5. Token usage tracking.
+6. Cost monitoring.
+7. Response evaluation.
+8. Hallucination monitoring.
+9. RAG pipeline evaluation.
+10. Security and prompt injection protection.
+11. User feedback collection.
+12. Observability and tracing.
+
+### MLOps vs LLMOps
+
+| Feature | MLOps | LLMOps |
+|---|---|---|
+| Main focus | ML lifecycle | LLM application lifecycle |
+| Model training | Important | Sometimes required |
+| Prompt management | Usually not central | Important |
+| Token tracking | Not generally relevant | Important |
+| Hallucination evaluation | Not typical | Important |
+| RAG monitoring | Not typical | Important |
+| Model monitoring | Yes | Yes |
+| Deployment | Yes | Yes |
+| Cost optimization | Yes | Especially important for LLM APIs |
+
+**Important:** LLMOps is not a replacement for MLOps. It extends operational practices to the specific requirements of LLM applications.
+
+## 16. What is Experiment Tracking with MLflow?
+
+**MLflow** is an open-source platform used to manage machine learning experiments and model development.
+
+It can track:
+
+- Parameters.
+- Metrics.
+- Model artifacts.
+- Model versions.
+- Experiment results.
+
+### Example
+
+Suppose we train three models with different learning rates.
+
+| Experiment | Learning Rate | Accuracy |
+|---|---:|---:|
+| Model A | 0.001 | 88% |
+| Model B | 0.01 | 91% |
+| Model C | 0.1 | 75% |
+
+MLflow helps record these experiments so we can compare their results.
+
+### Install MLflow
+
+```bash
+pip install mlflow scikit-learn
+```
+
+### Example: Track a machine learning experiment
+
+```python
+import mlflow
+import mlflow.sklearn
+
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+
+# Load dataset
+data = load_iris()
+
+X = data.data
+y = data.target
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# Start experiment
+mlflow.set_experiment("Iris_Classification")
+
+with mlflow.start_run():
+
+    model = RandomForestClassifier(
+        n_estimators=100,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    accuracy = accuracy_score(
+        y_test,
+        predictions
+    )
+
+    mlflow.log_param(
+        "n_estimators",
+        100
+    )
+
+    mlflow.log_metric(
+        "accuracy",
+        accuracy
+    )
+
+    mlflow.sklearn.log_model(
+        model,
+        name="random_forest_model"
+    )
+
+    print("Accuracy:", accuracy)
+```
+
+Start the MLflow interface:
+
+```bash
+mlflow server --host 127.0.0.1 --port 5000
+```
+
+Open:
+
+```text
+http://127.0.0.1:5000
+```
+
+You can inspect recorded experiments and compare model performance.
+
+**Note:** This example demonstrates traditional MLOps experiment tracking. MLflow also supports workflows involving LLMs, prompts, and generative AI evaluation.
+
+## 17. What is Monitoring in LLM Applications?
+
+Deploying an LLM is not the end of the development process.
+
+We must monitor whether the application continues to work correctly.
+
+### Important monitoring metrics
+
+| Metric | Meaning |
+|---|---|
+| Request Count | Number of incoming requests |
+| Latency | Time taken to generate responses |
+| TTFT | Time to first token |
+| Token Usage | Number of input and output tokens |
+| Error Rate | Percentage of failed requests |
+| Throughput | Requests or tokens processed per second |
+| Cost per Request | Average cost of a request |
+| Availability | Whether the service is operational |
+| User Feedback | User satisfaction with responses |
+
+### Example
+
+Suppose an AI chatbot receives 10,000 requests per day.
+
+We monitor:
+
+```text
+Total Requests:       10,000
+Successful Requests:   9,700
+Failed Requests:         300
+Average Latency:        1.8 sec
+Average Token Usage:     450
+```
+
+Error Rate:
+
+\[
+Error\ Rate =
+\frac{Failed\ Requests}{Total\ Requests}
+\times 100
+\]
+
+\[
+= \frac{300}{10000}\times100
+= 3\%
+\]
+
+This means that 3% of requests failed.
+
+### What should we monitor beyond technical performance?
+
+For generative AI applications, also evaluate:
+
+- Factual correctness.
+- Relevance.
+- Hallucinations.
+- Safety.
+- Toxicity.
+- Instruction following.
+- Citation correctness.
+- RAG retrieval quality.
+
+A chatbot can be technically available but still produce poor-quality answers.
+
+## 18. What is LLM Evaluation?
+
+LLM evaluation measures the quality and reliability of model-generated responses.
+
+Unlike traditional classification tasks, LLM evaluation often requires assessing open-ended text.
+
+### Common evaluation approaches
+
+**A. Human Evaluation**
+
+Humans review model outputs and assess their quality.
+
+Example:
+
+A reviewer checks whether an AI-generated answer is correct, relevant, and understandable.
+
+**B. Automated Evaluation**
+
+Automated metrics and evaluation models assess generated responses.
+
+Examples:
+
+- Exact Match.
+- ROUGE.
+- BLEU.
+- Semantic similarity.
+- LLM-as-a-judge.
+
+**C. Task-Based Evaluation**
+
+Evaluate the model on the actual task it is designed to perform.
+
+Example:
+
+For a customer-support chatbot, test whether it correctly answers customer questions using company policies.
+
+### Evaluation dimensions
+
+| Metric | Purpose |
+|---|---|
+| Accuracy | Measures correctness |
+| Relevance | Measures how well the response addresses the question |
+| Faithfulness | Checks whether the answer is supported by its context |
+| Coherence | Measures logical consistency |
+| Toxicity | Checks harmful language |
+| Exact Match | Checks exact answer matching |
+| ROUGE | Measures text overlap |
+| BLEU | Measures n-gram overlap |
+
+**Important:** No single metric is sufficient for evaluating every LLM application. Choose metrics based on the actual use case.
+
+## 19. What is RAG Monitoring?
+
+RAG applications combine information retrieval with language generation.
+
+Therefore, evaluating only the final answer is insufficient.
+
+We need to monitor both retrieval and generation.
+
+### RAG workflow
+
+```text
+          User Question
+                |
+                v
+          Query Processing
+                |
+                v
+        Vector / Hybrid Search
+                |
+                v
+        Retrieved Documents
+                |
+                v
+          Context Assembly
+                |
+                v
+              LLM
+                |
+                v
+          Generated Answer
+```
+
+### Important RAG metrics
+
+| Metric | Meaning |
+|---|---|
+| Context Precision | Whether retrieved information is relevant |
+| Context Recall | Whether relevant information was retrieved |
+| Faithfulness | Whether the answer is supported by retrieved context |
+| Answer Relevance | Whether the answer addresses the question |
+| Retrieval Latency | Time taken to retrieve documents |
+| Generation Latency | Time taken to generate the response |
+
+For example, a RAG application may produce an incorrect answer because:
+
+1. The retrieval system selected irrelevant documents.
+2. The context was incomplete.
+3. The LLM misunderstood the retrieved context.
+4. The LLM generated unsupported information.
+
+Monitoring helps identify where the problem occurs.
+
+## 20. What is Cost Optimization in LLM Deployment?
+
+LLM applications can become expensive when they process large numbers of requests.
+
+Cost optimization means reducing infrastructure and model usage costs without unacceptable degradation in quality.
+
+### Important cost factors
+
+1. Model size.
+2. Input tokens.
+3. Output tokens.
+4. Number of requests.
+5. GPU usage.
+6. Cloud infrastructure.
+7. Storage.
+8. External API usage.
+
+### Example
+
+Suppose an application processes 10,000 requests.
+
+Assume the following illustrative API prices:
+
+- Input tokens: $0.50 per million tokens.
+- Output tokens: $1.50 per million tokens.
+
+Average request:
+
+- Input: 1,000 tokens.
+- Output: 500 tokens.
+
+Total input tokens:
+
+\[
+10,000 \times 1,000 = 10,000,000
+\]
+
+Total output tokens:
+
+\[
+10,000 \times 500 = 5,000,000
+\]
+
+Input cost:
+
+\[
+10 \times \$0.50 = \$5
+\]
+
+Output cost:
+
+\[
+5 \times \$1.50 = \$7.50
+\]
+
+Total estimated cost:
+
+\[
+\$5 + \$7.50 = \$12.50
+\]
+
+This is an illustrative calculation, not a current provider price quotation.
+
+### Cost optimization techniques
+
+| Technique | Benefit |
+|---|---|
+| Quantization | Reduces memory requirements |
+| Smaller models | Reduces inference resource requirements |
+| Prompt optimization | Reduces input tokens |
+| Output limits | Controls generated tokens |
+| Caching | Avoids repeated computations |
+| Batching | Improves resource utilization |
+| Routing | Sends simple tasks to smaller models |
+| Efficient RAG | Avoids unnecessary context |
+| Monitoring | Identifies expensive operations |
+
+**Important:** Cost optimization should be measured alongside quality. The cheapest model is not always the best choice.
+
+## 21. What is Semantic Caching?
+
+Semantic caching stores previous responses and reuses them when a new query is sufficiently similar to an earlier query.
+
+Unlike ordinary caching, semantic caching can identify similar meanings even when the exact wording differs.
+
+### Example
+
+First question:
+
+```text
+What is machine learning?
+```
+
+The system generates an answer and stores it.
+
+Second question:
+
+```text
+Can you explain ML?
+```
+
+If the semantic similarity is sufficiently high, the system may reuse the previous response instead of calling the LLM again.
+
+### Architecture
+
+```text
+        User Question
+              |
+              v
+        Embedding Model
+              |
+              v
+        Cache Search
+              |
+        +-----+-----+
+        |           |
+        v           v
+      Match       No Match
+        |           |
+        v           v
+   Cached Answer   Call LLM
+        |           |
+        |           v
+        |        Generate
+        |           |
+        |           v
+        |       Store Result
+        |           |
+        +-----+-----+
+              |
+              v
+         Final Answer
+```
+
+### Advantages
+
+- Reduces repeated LLM calls.
+- Can reduce latency.
+- Can reduce API costs.
+
+### Limitations
+
+- Similar questions may require different answers.
+- Cached responses may become outdated.
+- User-specific information must not be mixed.
+- Similarity thresholds require testing.
+
+Semantic caching is particularly useful for applications with repeated, similar questions.
+
+## 22. What is CI/CD for Machine Learning?
+
+**CI/CD stands for Continuous Integration and Continuous Delivery or Deployment.**
+
+It automates the process of testing, building, and deploying software.
+
+### Continuous Integration (CI)
+
+Whenever developers update the code:
+
+1. Code is pushed to GitHub.
+2. Automated tests run.
+3. Dependencies are checked.
+4. Code quality is evaluated.
+5. Problems are identified.
+
+### Continuous Delivery / Deployment (CD)
+
+After successful testing:
+
+1. Build the application.
+2. Create a Docker image.
+3. Deploy the application.
+4. Run health checks.
+5. Monitor the deployed version.
+
+### CI/CD workflow
+
+```text
+       Developer
+           |
+           v
+       Git Commit
+           |
+           v
+      GitHub Push
+           |
+           v
+      Automated Tests
+           |
+           v
+      Build Docker Image
+           |
+           v
+         Deploy
+           |
+           v
+        Monitoring
+```
+
+### Example: GitHub Actions
+
+Create:
+
+```text
+.github/workflows/ci.yml
+```
+
+Add:
+
+```yaml
+name: Python CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: |
+          pytest
+```
+
+Whenever code is pushed to the main branch or a pull request is opened, GitHub Actions runs the tests.
+
+This example demonstrates CI. A complete CD pipeline would add image publishing, deployment credentials, deployment steps, and post-deployment checks.
+
+## 23. What is Kubernetes in AI Deployment?
+
+**Kubernetes** is an open-source platform for managing containerized applications.
+
+It helps deploy, scale, and manage applications across multiple machines.
+
+### Why use Kubernetes?
+
+Imagine an AI application receives:
+
+- 100 requests per minute in the morning.
+- 10,000 requests per minute during peak hours.
+
+A single container may not handle the workload.
+
+Kubernetes can manage multiple application instances and support scaling.
+
+### Architecture
+
+```text
+              Users
+                 |
+                 v
+          Load Balancer
+                 |
+                 v
+           Kubernetes
+                 |
+       +---------+---------+
+       |         |         |
+       v         v         v
+    Pod 1     Pod 2     Pod 3
+       |         |         |
+       +---------+---------+
+                 |
+                 v
+             LLM API
+```
+
+### Important Kubernetes concepts
+
+| Concept | Meaning |
+|---|---|
+| Cluster | Group of machines managed by Kubernetes |
+| Node | Machine in the cluster |
+| Pod | Smallest deployable workload unit |
+| Deployment | Manages application replicas and updates |
+| Service | Provides network access to pods |
+| ConfigMap | Stores non-sensitive configuration |
+| Secret | Stores sensitive configuration |
+| HPA | Horizontal Pod Autoscaler |
+
+Kubernetes is useful for large-scale deployments but is not necessary for every AI application. Start with simpler infrastructure when the workload does not justify the added complexity.
+
+## 24. Mini Project – Deploy an LLM API Using FastAPI and Docker
+
+### Project objective
+
+Build a simple generative AI API that accepts a user prompt and returns generated text.
+
+You will learn:
+
+- Model loading.
+- Text generation.
+- API development.
+- Request validation.
+- Docker deployment.
+- API testing.
+
+### Suggested technology stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| Hugging Face Transformers | Load the model |
+| PyTorch | Model execution |
+| FastAPI | Build API |
+| Pydantic | Validate requests |
+| Docker | Containerization |
+| GitHub | Version control |
+
+### Project folder structure
+
+```text
+llm-deployment-project/
+│
+├── app/
+│   ├── main.py
+│   └── model.py
+│
+├── tests/
+│   └── test_api.py
+│
+├── requirements.txt
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+└── README.md
+```
+
+### Step 1 – Install dependencies
+
+```bash
+pip install fastapi uvicorn transformers torch pytest httpx
+```
+
+### Step 2 – Create model.py
+
+```python
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="gpt2"
+)
+
+
+def generate_response(prompt: str):
+
+    result = generator(
+        prompt,
+        max_new_tokens=80,
+        do_sample=True,
+        temperature=0.7,
+        pad_token_id=50256
+    )
+
+    return result[0]["generated_text"]
+```
+
+### Step 3 – Create main.py
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from app.model import generate_response
+
+app = FastAPI(
+    title="LLM Deployment API",
+    description="A simple text generation API",
+    version="1.0"
+)
+
+
+class GenerateRequest(BaseModel):
+
+    prompt: str = Field(
+        min_length=1,
+        max_length=2000
+    )
+
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "LLM API is running"
+    }
+
+
+@app.post("/generate")
+def generate(request: GenerateRequest):
+
+    try:
+
+        response = generate_response(
+            request.prompt
+        )
+
+        return {
+            "prompt": request.prompt,
+            "response": response
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Text generation failed"
+        ) from error
+```
+
+### Step 4 – Run the API
+
+```bash
+uvicorn app.main:app --reload
+```
+
+### Step 5 – Test the API
+
+Open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Send a POST request to:
+
+```text
+/generate
+```
+
+Example JSON:
+
+```json
+{
+    "prompt": "Explain deep learning"
+}
+```
+
+Expected response structure:
+
+```json
+{
+    "prompt": "Explain deep learning",
+    "response": "Explain deep learning..."
+}
+```
+
+The generated text will vary.
+
+### Step 6 – Create requirements.txt
+
+```text
+fastapi
+uvicorn
+transformers
+torch
+pydantic
+```
+
+For reproducible deployment, pin tested dependency versions.
+
+### Step 7 – Create Dockerfile
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD [
+    "uvicorn",
+    "app.main:app",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "8000"
+]
+```
+
+### Step 8 – Build Docker image
+
+```bash
+docker build -t llm-deployment .
+```
+
+### Step 9 – Run Docker container
+
+```bash
+docker run -p 8000:8000 llm-deployment
+```
+
+### Step 10 – Test the deployed API
+
+Open:
+
+```text
+http://localhost:8000/docs
+```
+
+Test the `/generate` endpoint.
+
+### Step 11 – Evaluate the application
+
+Measure:
+
+- Average response latency.
+- Successful request percentage.
+- Generated tokens per second.
+- Memory usage.
+- CPU/GPU utilization.
+- Model quality.
+- Error rate.
+
+### Advanced improvements
+
+After completing the basic project, add:
+
+1. A better instruction-tuned model.
+2. GPU inference.
+3. Streaming responses.
+4. Authentication.
+5. Request rate limiting.
+6. Logging and monitoring.
+7. Docker health checks.
+8. Unit and integration tests.
+9. Model version tracking.
+10. Deployment to a cloud platform.
+
+**Note:** GPT-2 is used here because it is relatively small and suitable for learning. It is not an instruction-tuned assistant model, so its answers may not behave like a modern chatbot. Running it inside Docker also requires sufficient memory and may take time to download the model.
+
+## 25. Common Mistakes in LLM Deployment
+
+1. Deploying a model without testing its inference performance.
+2. Ignoring GPU memory requirements.
+3. Using a model that is too large for available hardware.
+4. Not measuring latency and throughput.
+5. Ignoring input and output token costs.
+6. Loading the model repeatedly for every request.
+7. Exposing API keys in source code.
+8. Not validating user inputs.
+9. Ignoring API failures and timeouts.
+10. Not monitoring model quality.
+11. Using quantization without evaluating accuracy.
+12. Ignoring KV cache memory requirements.
+13. Deploying without authentication or rate limiting.
+14. Not versioning models and dependencies.
+15. Assuming Docker automatically makes an application production-ready.
+16. Using Kubernetes when simpler deployment infrastructure is sufficient.
+17. Monitoring server uptime but ignoring hallucinations and response quality.
+
+A good production LLM application should be reliable, scalable, secure, cost-efficient, and measurable.
+
+## 26. AI/ML and LLM Deployment Interview Questions and Answers
+
+### Q1. What is LLM deployment?
+
+LLM deployment is the process of making a trained or fine-tuned language model available to users and applications through an API or serving infrastructure.
+
+### Q2. What is inference?
+
+Inference is the process of using a trained model to generate predictions or outputs from new input data.
+
+### Q3. What is the difference between training and inference?
+
+Training updates model parameters using a dataset. Inference uses the existing model parameters to generate predictions without normally updating them.
+
+### Q4. What is model serving?
+
+Model serving makes a trained model accessible to applications through an API or inference server.
+
+### Q5. What is batch inference?
+
+Batch inference processes multiple inputs together instead of processing every request individually.
+
+### Q6. What is real-time inference?
+
+Real-time inference processes incoming requests and returns responses immediately or within a short time.
+
+### Q7. What is latency?
+
+Latency is the time taken to process a request and return a response.
+
+### Q8. What is throughput?
+
+Throughput measures the amount of work a system processes within a given period, such as tokens per second.
+
+### Q9. What is Time to First Token?
+
+TTFT is the time between receiving an LLM request and generating its first output token.
+
+### Q10. What is GPU acceleration?
+
+GPU acceleration uses graphics processing units to perform neural network computations efficiently through parallel processing.
+
+### Q11. What is quantization?
+
+Quantization reduces the numerical precision used to represent model parameters, potentially reducing memory requirements and inference cost.
+
+### Q12. What is the difference between FP16 and INT8?
+
+FP16 uses 16-bit floating-point values, while INT8 uses 8-bit integer representations. INT8 generally requires less weight memory but may introduce quantization error.
+
+### Q13. What is KV Cache?
+
+KV Cache stores previously calculated attention keys and values during autoregressive generation to avoid repeatedly computing information for earlier tokens.
+
+### Q14. What is continuous batching?
+
+Continuous batching dynamically adds new requests as existing requests finish, helping improve resource utilization and throughput.
+
+### Q15. What is vLLM?
+
+vLLM is an open-source inference and serving library designed to improve the efficiency and throughput of LLM serving.
+
+### Q16. What is PagedAttention?
+
+PagedAttention is a memory-management technique used by vLLM to manage KV cache in smaller blocks and improve memory utilization.
+
+### Q17. What is Hugging Face Transformers?
+
+Transformers is a Python library that provides pretrained models and tools for NLP, text generation, classification, and other machine learning tasks.
+
+### Q18. What is FastAPI?
+
+FastAPI is a Python web framework used to develop APIs for applications, including machine learning and LLM inference services.
+
+### Q19. What is Docker?
+
+Docker packages an application and its dependencies into containers to support consistent execution across environments.
+
+### Q20. What is MLOps?
+
+MLOps combines machine learning development and software engineering practices to manage the machine learning lifecycle, including training, deployment, and monitoring.
+
+### Q21. What is LLMOps?
+
+LLMOps applies operational practices to LLM applications, including prompt management, inference monitoring, evaluation, token tracking, and cost optimization.
+
+### Q22. What is the difference between MLOps and LLMOps?
+
+MLOps focuses on the broader machine learning lifecycle. LLMOps includes additional requirements specific to generative AI, such as prompt evaluation, hallucination monitoring, and token-cost management.
+
+### Q23. What is MLflow?
+
+MLflow is a platform for tracking machine learning experiments, recording parameters and metrics, and managing model artifacts.
+
+### Q24. Why is monitoring important in LLM deployment?
+
+Monitoring helps identify performance problems, latency, failures, excessive costs, and poor response quality after deployment.
+
+### Q25. What is semantic caching?
+
+Semantic caching stores responses and reuses them for sufficiently similar future queries, potentially reducing repeated LLM calls.
+
+### Q26. What is CI/CD?
+
+CI/CD automates software testing, integration, building, and delivery or deployment.
+
+### Q27. What is Kubernetes?
+
+Kubernetes is a container orchestration platform used to deploy, scale, and manage containerized applications.
+
+### Q28. What is the difference between a Pod and a Node in Kubernetes?
+
+A Node is a machine in a Kubernetes cluster. A Pod is the smallest deployable workload unit and contains one or more containers.
+
+### Q29. How can you reduce LLM inference cost?
+
+Use smaller models, quantization, caching, batching, efficient prompts, token limits, model routing, and appropriate hardware.
+
+### Q30. How do you evaluate an LLM in production?
+
+Evaluate latency, throughput, cost, error rate, response correctness, relevance, faithfulness, safety, and user feedback.
+
+### Q31. Why is GPU memory important for LLM inference?
+
+GPU memory stores model weights, KV cache, intermediate tensors, and other runtime data required for generation.
+
+### Q32. What happens when GPU memory is insufficient?
+
+The model may fail to load or execute due to an out-of-memory error. Solutions include using a smaller or quantized model, reducing concurrency or context length, or using hardware with more memory.
+
+### Q33. What is model drift?
+
+Model drift generally refers to a change in model performance or the relationship between inputs and expected outputs over time. In deployed LLM applications, changes in data, prompts, retrieval sources, and user behavior can also degrade quality.
+
+### Q34. Why should we version LLM models?
+
+Model versioning helps reproduce results, compare performance, roll back problematic releases, and maintain deployment consistency.
+
+### Q35. What are the major challenges in LLM deployment?
+
+Major challenges include memory requirements, inference latency, scalability, GPU costs, hallucinations, security, monitoring, and response quality.
+
+## 27. Practical Exercises
+
+### Beginner
+
+1. Explain the difference between training and inference.
+2. Explain model serving.
+3. Build a simple text-generation pipeline using Hugging Face.
+4. Create a FastAPI endpoint that returns a static response.
+5. Explain CPU vs GPU for LLM inference.
+6. Calculate the approximate FP16 memory requirements of a 3B model.
+7. Explain latency and throughput.
+
+### Intermediate
+
+1. Load GPT-2 using Hugging Face Transformers.
+2. Create a text-generation API using FastAPI.
+3. Build a Docker image for your API.
+4. Track a machine learning experiment using MLflow.
+5. Measure the average inference latency.
+6. Implement request validation.
+7. Compare FP32 and FP16 model memory requirements.
+8. Understand KV Cache and continuous batching.
+
+### Advanced
+
+1. Deploy a language model using vLLM.
+2. Compare Transformers and vLLM inference.
+3. Implement streaming text generation.
+4. Add API authentication and rate limiting.
+5. Create a monitoring dashboard.
+6. Build a CI pipeline using GitHub Actions.
+7. Evaluate model quality using a test dataset.
+8. Implement semantic caching.
+9. Deploy an LLM application using Docker.
+10. Design a scalable LLM serving architecture.
+
+## 28. Important Concepts to Remember
+
+| Concept | Key takeaway |
+|---|---|
+| LLM Deployment | Makes a language model available to users |
+| Inference | Uses a trained model to generate outputs |
+| Model Serving | Exposes a model through an API or serving system |
+| Batch Inference | Processes multiple inputs together |
+| Real-Time Inference | Processes incoming requests immediately |
+| Latency | Time taken to process a request |
+| Throughput | Amount of work processed per second |
+| TTFT | Time required to generate the first token |
+| GPU Acceleration | Uses parallel hardware for model computation |
+| Quantization | Reduces numerical precision |
+| KV Cache | Reuses attention keys and values |
+| Batching | Processes multiple requests together |
+| Continuous Batching | Dynamically updates active request batches |
+| vLLM | Efficient LLM inference and serving |
+| PagedAttention | Manages KV cache memory in blocks |
+| Hugging Face | Provides models and ML development tools |
+| FastAPI | Builds model-serving APIs |
+| Docker | Packages applications into containers |
+| MLOps | Manages the ML lifecycle |
+| LLMOps | Manages LLM application operations |
+| MLflow | Tracks experiments and model artifacts |
+| Monitoring | Tracks system and model performance |
+| Semantic Caching | Reuses responses for similar queries |
+| CI/CD | Automates testing and deployment |
+| Kubernetes | Manages containerized applications |
+| Model Drift | Performance or data relationships change over time |
+
+## 29. Day 28 Summary
+
+Today, we learned:
+
+- What LLM deployment is.
+- Training vs inference.
+- Model serving architecture.
+- Batch vs real-time inference.
+- Latency, throughput, and TTFT.
+- CPU vs GPU acceleration.
+- Quantization and model memory optimization.
+- KV Cache.
+- Static, dynamic, and continuous batching.
+- vLLM and PagedAttention.
+- Hugging Face model deployment.
+- FastAPI for LLM APIs.
+- Docker containerization.
+- MLOps and LLMOps.
+- Experiment tracking with MLflow.
+- Monitoring and evaluating LLM applications.
+- RAG monitoring.
+- Cost optimization.
+- Semantic caching.
+- CI/CD and GitHub Actions.
+- Kubernetes for scalable deployment.
+- Building an LLM API using FastAPI and Docker.
+
+**Key takeaway:** Developing an LLM is only one part of building a real-world AI application. To make it production-ready, we must deploy it efficiently, optimize inference, manage infrastructure, monitor performance, control costs, and continuously evaluate its quality.
+
+---
+
+## Next Day – Day 29
+
+**Topic: Advanced LLM Evaluation, Observability and AI Quality Engineering**
+
+Topics to cover:
+
+1. Why LLM evaluation is different from traditional ML evaluation.
+2. Offline vs online evaluation.
+3. Building an LLM evaluation dataset.
+4. Golden datasets and test cases.
+5. Exact Match, BLEU and ROUGE.
+6. Semantic similarity and embedding-based evaluation.
+7. LLM-as-a-Judge.
+8. Human evaluation and annotation.
+9. Hallucination detection.
+10. Faithfulness and factual correctness.
+11. RAG evaluation using RAGAS.
+12. Context precision and context recall.
+13. Answer relevancy.
+14. LLM observability.
+15. Tracing LLM requests.
+16. Prompt versioning and regression testing.
+17. Evaluating AI agents.
+18. Building an automated evaluation pipeline using Python.
+19. Evaluation interview questions.
+
+**Daily learning goal:** Learn how to systematically evaluate LLM applications, identify hallucinations, measure response quality, trace failures, and build reliable AI systems for production.
