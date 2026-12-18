@@ -25675,3 +25675,772 @@ Topics to cover:
 22. MLOps interview questions.
 
 Daily learning goal: Understand how to automate the complete machine learning lifecycle, from data ingestion and training to deployment, monitoring, and retraining.
+
+
+# Day 29 – LLM Evaluation, Testing and Quality Assurance
+
+## 1. Introduction
+
+LLM evaluation is the process of measuring the quality, reliability, accuracy, safety, and performance of Large Language Models and LLM-powered applications.
+
+Consider an AI-powered customer support chatbot.
+
+A user asks:
+
+"What is your refund policy?"
+
+The chatbot responds with a fluent answer, but the answer contains incorrect refund information.
+
+The response sounds convincing, but it is incorrect.
+
+This is why evaluating LLM applications is essential.
+
+### What should we evaluate?
+
+1. Accuracy – Is the answer correct?
+2. Relevance – Does it answer the actual question?
+3. Faithfulness – Is it supported by the provided context?
+4. Completeness – Does it cover the important information?
+5. Consistency – Does it provide similar answers for similar questions?
+6. Safety – Does it avoid harmful or inappropriate responses?
+7. Latency – How quickly does it respond?
+8. Cost – How much does each response cost?
+
+---
+
+## 2. Traditional ML Evaluation vs LLM Evaluation
+
+Traditional machine learning usually has structured inputs and outputs.
+
+For example:
+- Input: Customer information.
+- Output: Customer will churn or not churn.
+- Expected output: 0 or 1.
+
+LLMs generate natural-language responses, so evaluation is more complicated.
+
+| Traditional ML | LLM evaluation |
+|---|---|
+| Accuracy | Answer correctness |
+| Precision | Relevance and correctness |
+| Recall | Information coverage |
+| F1-score | Combined evaluation metrics where applicable |
+| Confusion matrix | Human or model-based response assessment |
+| Prediction error | Response quality and factual errors |
+| Model drift | Quality degradation and behavior changes |
+
+Traditional metrics are still useful for some LLM tasks, such as classification, but they cannot fully measure open-ended text generation.
+
+---
+
+## 3. Important LLM Evaluation Metrics
+
+### 3.1 Accuracy
+
+Measures whether the generated answer is factually correct.
+
+Example:
+
+Question: What is the capital of France?
+
+Expected answer: Paris.
+
+Generated answer: Paris.
+
+The answer is correct.
+
+For open-ended responses, accuracy may require human judgment or a reference-based evaluation process.
+
+### 3.2 Relevance
+
+Measures whether the answer addresses the user's question.
+
+Question: What is machine learning?
+
+Relevant answer: Machine learning is a field of AI that enables systems to learn patterns from data.
+
+Irrelevant answer: Python is a programming language.
+
+The second answer may be factually correct, but it does not answer the question.
+
+### 3.3 Faithfulness
+
+Faithfulness measures whether an answer is supported by the supplied context.
+
+This is especially important in Retrieval-Augmented Generation (RAG).
+
+Example context:
+
+"Our company provides a 30-day return policy."
+
+Question: How many days do customers have to return a product?
+
+Generated answer: Customers can return products within 30 days.
+
+This is faithful to the context.
+
+If the model responds with 60 days, it is not faithful.
+
+### 3.4 Hallucination Rate
+
+A hallucination occurs when an LLM generates unsupported or fabricated information.
+
+Example:
+
+User: Who founded ABC Technologies?
+
+Context: No founder information is available.
+
+LLM: ABC Technologies was founded by John Smith.
+
+If this information is invented, it is a hallucination.
+
+A simple hallucination-rate calculation:
+
+Hallucination Rate = (Number of hallucinated responses / Total evaluated responses) × 100
+
+Example:
+
+- Total responses: 100
+- Hallucinated responses: 8
+
+Hallucination rate = 8%
+
+Lower is generally better.
+
+### 3.5 Completeness
+
+Measures whether the response covers all necessary parts of a question.
+
+Question: Explain the benefits and limitations of machine learning.
+
+An answer explaining only the benefits is incomplete.
+
+### 3.6 Consistency
+
+Measures whether the application behaves consistently across equivalent questions and repeated evaluations.
+
+For example:
+
+Question 1: What is supervised learning?
+
+Question 2: Explain supervised machine learning.
+
+The answers do not need identical wording, but their core explanations should agree.
+
+### 3.7 Latency
+
+Latency is the time required to generate a response.
+
+Example:
+
+- Request 1: 1.2 seconds
+- Request 2: 2.5 seconds
+- Request 3: 1.8 seconds
+
+Average latency = 1.83 seconds.
+
+### 3.8 Cost per Request
+
+For hosted LLMs, cost can depend on input and output tokens.
+
+A simplified calculation:
+
+Total Cost = Input Token Cost + Output Token Cost
+
+For example, assume:
+- Input: 1,000 tokens.
+- Output: 500 tokens.
+- Input price: $0.002 per 1,000 tokens.
+- Output price: $0.006 per 1,000 tokens.
+
+Input cost = $0.002
+
+Output cost = $0.003
+
+Total cost = $0.005 per request.
+
+These prices are hypothetical examples, not current provider prices.
+
+---
+
+## 4. Types of LLM Evaluation
+
+There are several approaches to evaluating LLM applications.
+
+### 4.1 Human Evaluation
+
+Humans review model-generated answers and assign scores.
+
+Example:
+
+| Criteria | Score |
+|---|---:|
+| Accuracy | 5/5 |
+| Relevance | 4/5 |
+| Completeness | 4/5 |
+| Clarity | 5/5 |
+
+Advantages:
+- Human judgment can capture nuance.
+- Useful for complex answers.
+- Helps identify subtle mistakes.
+
+Limitations:
+- Time-consuming.
+- Expensive at scale.
+- Different reviewers may disagree.
+
+### 4.2 Automated Evaluation
+
+Software evaluates generated responses using predefined metrics, rules, reference answers, or evaluation models.
+
+Examples:
+- Exact match.
+- BLEU.
+- ROUGE.
+- Embedding similarity.
+- LLM-as-a-judge.
+
+Advantages:
+- Faster evaluation.
+- Repeatable testing.
+- Suitable for large datasets.
+
+Limitations:
+- Metrics may not capture actual meaning.
+- Evaluation models can also make mistakes.
+- Some metrics require reference answers.
+
+### 4.3 LLM-as-a-Judge
+
+An LLM evaluates the response generated by another LLM.
+
+Example:
+
+Model A generates an answer.
+
+Model B evaluates it based on:
+- Accuracy.
+- Relevance.
+- Completeness.
+- Faithfulness.
+
+Model B then provides a score and explanation.
+
+This technique is known as LLM-as-a-Judge.
+
+Important limitation: the judge model can be biased, inconsistent, or incorrect. Human review and calibration are still important.
+
+---
+
+## 5. Traditional Text Evaluation Metrics
+
+### 5.1 BLEU Score
+
+BLEU stands for Bilingual Evaluation Understudy.
+
+It measures overlap between generated text and reference text, primarily using matching word sequences called n-grams.
+
+It is commonly associated with machine translation evaluation.
+
+Example:
+
+Reference: Machine learning helps computers learn from data.
+
+Generated: Machine learning helps systems learn from data.
+
+The two sentences share several word sequences.
+
+BLEU measures this overlap, with a brevity penalty.
+
+Limitation: Two answers can have similar meanings but different wording, resulting in a low BLEU score.
+
+### 5.2 ROUGE Score
+
+ROUGE stands for Recall-Oriented Understudy for Gisting Evaluation.
+
+It is frequently used for summarization evaluation.
+
+Common variants:
+
+- ROUGE-1: Unigram overlap.
+- ROUGE-2: Bigram overlap.
+- ROUGE-L: Longest common subsequence.
+
+Example:
+
+Reference: AI helps automate repetitive tasks.
+
+Generated: AI automates repetitive work.
+
+ROUGE measures the overlap between these texts.
+
+Limitation: It does not fully understand semantic meaning.
+
+### 5.3 Semantic Similarity
+
+Semantic similarity compares the meanings of two texts using vector embeddings.
+
+Typical workflow:
+
+1. Convert reference text into embeddings.
+2. Convert generated text into embeddings.
+3. Calculate cosine similarity.
+4. Interpret the similarity score.
+
+Cosine similarity:
+
+cosine_similarity(A, B) = (A · B) / (||A|| × ||B||)
+
+A higher similarity score generally indicates closer semantic representations.
+
+However, high similarity does not guarantee factual correctness.
+
+---
+
+## 6. RAG Evaluation
+
+RAG applications require separate evaluation of retrieval and generation.
+
+A RAG pipeline:
+
+User Question → Retriever → Retrieved Documents → LLM → Final Answer
+
+We should evaluate both stages.
+
+### 6.1 Retrieval Evaluation
+
+Retrieval evaluation checks whether the system finds the correct documents.
+
+Important metrics:
+
+**Precision@K**
+
+Measures how many retrieved documents are relevant.
+
+Precision@K = Relevant retrieved documents / Total retrieved documents
+
+**Recall@K**
+
+Measures how many relevant documents were retrieved out of all relevant documents available.
+
+Recall@K = Relevant retrieved documents / Total relevant documents
+
+Example:
+
+Suppose there are 10 relevant documents, and the retriever returns 5 documents, of which 4 are relevant.
+
+Precision@5 = 4/5 = 0.80
+
+Recall@5 = 4/10 = 0.40
+
+**Mean Reciprocal Rank (MRR)**
+
+Measures how highly the first relevant result is ranked.
+
+If the first relevant document appears at position 2:
+
+Reciprocal Rank = 1/2 = 0.5
+
+### 6.2 Generation Evaluation
+
+After retrieval, the LLM generates an answer.
+
+Evaluate:
+
+- Faithfulness.
+- Answer relevance.
+- Correctness.
+- Completeness.
+- Context relevance.
+
+A retrieved document may be correct, but the LLM can still misinterpret it.
+
+### 6.3 RAG Evaluation Frameworks
+
+Useful tools and frameworks include:
+
+- Ragas – RAG evaluation metrics and workflows.
+- DeepEval – LLM testing and evaluation.
+- LangSmith – Tracing, evaluation, and debugging for LLM applications.
+- TruLens – Evaluation and observability for LLM applications.
+- Promptfoo – Prompt and model testing.
+
+These tools provide different features; choose according to your application's evaluation needs.
+
+---
+
+## 7. Build an LLM Evaluation Dataset
+
+Before evaluating a model, prepare a dataset containing representative questions and expected answers.
+
+Example:
+
+| Question | Expected Answer |
+|---|---|
+| What is Python? | Python is a programming language. |
+| What is machine learning? | ML enables computers to learn patterns from data. |
+| What is RAG? | RAG retrieves external information before generation. |
+| What is an LLM? | A large language model is trained to understand and generate text. |
+
+A good evaluation dataset should include:
+
+1. Easy questions.
+2. Difficult questions.
+3. Ambiguous questions.
+4. Questions with missing information.
+5. Out-of-scope questions.
+6. Questions designed to test hallucinations.
+7. Questions involving edge cases.
+
+Keep a separate test dataset that is not used to tune prompts or model behavior.
+
+---
+
+## 8. Practical Project: Evaluate an LLM Using Python
+
+Let's build a small evaluation pipeline.
+
+### Step 1: Install Libraries
+
+```bash
+pip install pandas scikit-learn sentence-transformers
+```
+
+### Step 2: Create an Evaluation Dataset
+
+```python
+import pandas as pd
+
+data = {
+    "question": [
+        "What is machine learning?",
+        "What is deep learning?",
+        "What is RAG?"
+    ],
+
+    "reference": [
+        "Machine learning enables computers to learn patterns from data.",
+        "Deep learning uses neural networks with multiple layers.",
+        "RAG retrieves external information before generating an answer."
+    ],
+
+    "generated": [
+        "Machine learning allows computers to learn from data.",
+        "Deep learning uses multi-layer neural networks.",
+        "RAG retrieves documents and uses them to generate answers."
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print(df)
+```
+
+### Step 3: Calculate Semantic Similarity
+
+```python
+from sentence_transformers import SentenceTransformer
+from sklearn.metrics.pairwise import cosine_similarity
+
+model = SentenceTransformer(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+
+reference_embeddings = model.encode(
+    df["reference"].tolist()
+)
+
+generated_embeddings = model.encode(
+    df["generated"].tolist()
+)
+
+similarities = []
+
+for ref, gen in zip(
+    reference_embeddings,
+    generated_embeddings
+):
+    score = cosine_similarity(
+        [ref],
+        [gen]
+    )[0][0]
+
+    similarities.append(score)
+
+df["semantic_similarity"] = similarities
+
+print(df)
+```
+
+### Step 4: Calculate Average Similarity
+
+```python
+average_similarity = df[
+    "semantic_similarity"
+].mean()
+
+print("Average Similarity:", average_similarity)
+```
+
+This gives a basic semantic similarity evaluation.
+
+Important: This project evaluates similarity, not factual correctness. A semantically similar answer can still contain a factual error.
+
+---
+
+## 9. Testing LLM Applications
+
+Evaluation measures quality, while testing checks whether the application behaves correctly under different conditions.
+
+### 9.1 Unit Testing
+
+Tests individual components.
+
+Examples:
+- Prompt formatting.
+- Token counting.
+- Document chunking.
+- Embedding generation.
+- Output parsing.
+
+### 9.2 Integration Testing
+
+Tests whether multiple components work together.
+
+Example:
+
+User Question → Embedding Model → Vector Database → LLM → Response
+
+### 9.3 Regression Testing
+
+Checks whether a new model or prompt introduces problems in previously working functionality.
+
+Example:
+
+Version 1 answers 95% of evaluation questions correctly.
+
+Version 2 answers only 82%.
+
+This indicates a possible regression.
+
+### 9.4 Load Testing
+
+Tests how the application performs under many simultaneous requests.
+
+Measure:
+- Response latency.
+- Throughput.
+- Error rate.
+- CPU usage.
+- GPU usage.
+- Memory usage.
+
+### 9.5 Adversarial Testing
+
+Tests how the application responds to malicious or unusual inputs.
+
+Examples:
+- Prompt injection.
+- Attempts to reveal system prompts.
+- Requests for unsupported information.
+- Malformed input.
+- Extremely long prompts.
+
+The objective is to identify weaknesses before deployment.
+
+---
+
+## 10. Prompt Evaluation and A/B Testing
+
+Different prompts can produce different results.
+
+Example:
+
+Prompt A:
+"Explain machine learning."
+
+Prompt B:
+"Explain machine learning in simple language with one practical example."
+
+Test both prompts on the same evaluation dataset.
+
+Compare:
+- Accuracy.
+- Relevance.
+- Completeness.
+- Latency.
+- Token usage.
+- Cost.
+
+A/B testing compares two versions of an application using the same or comparable test conditions.
+
+Do not choose a prompt only because one example looks better. Evaluate it across a representative dataset.
+
+---
+
+## 11. Production Monitoring
+
+Evaluation should not stop after deployment.
+
+Monitor the application continuously.
+
+Important monitoring categories:
+
+| Category | What to monitor |
+|---|---|
+| Quality | Answer correctness and relevance |
+| Reliability | Error rate and availability |
+| Performance | Latency and throughput |
+| Cost | Tokens and cost per request |
+| Safety | Harmful outputs and prompt injection |
+| Retrieval | Relevant document retrieval |
+| User experience | Feedback and satisfaction |
+
+### Important production concepts
+
+**Tracing:** Tracks the steps involved in processing a request.
+
+**Logging:** Stores useful information about system behavior and errors.
+
+**Monitoring:** Continuously observes system health and performance.
+
+**Observability:** Helps engineers understand why a system behaves in a particular way using logs, metrics, and traces.
+
+Never log sensitive user data unnecessarily. Apply appropriate access controls, retention limits, and privacy protections.
+
+---
+
+## 12. Best Practices for LLM Evaluation
+
+1. Build a representative evaluation dataset.
+2. Evaluate both easy and difficult questions.
+3. Use human evaluation for important use cases.
+4. Combine multiple metrics instead of relying on one score.
+5. Evaluate retrieval separately from generation in RAG.
+6. Test hallucinations and unsupported answers.
+7. Run regression tests whenever prompts or models change.
+8. Monitor production performance continuously.
+9. Track latency and cost alongside quality.
+10. Document evaluation results and model versions.
+
+---
+
+## 13. Interview Questions and Answers
+
+**Q1. What is LLM evaluation?**
+
+LLM evaluation is the process of measuring the quality, accuracy, relevance, reliability, safety, and performance of large language models.
+
+**Q2. What is hallucination in LLMs?**
+
+Hallucination occurs when an LLM generates information that is fabricated, unsupported, or factually incorrect.
+
+**Q3. What is faithfulness in RAG?**
+
+Faithfulness measures whether the generated answer is supported by the retrieved context.
+
+**Q4. What is the difference between precision and recall in retrieval?**
+
+Precision measures how many retrieved documents are relevant. Recall measures how many of all relevant documents were successfully retrieved.
+
+**Q5. What is LLM-as-a-Judge?**
+
+It is an evaluation technique in which one LLM assesses the quality of another LLM's generated responses.
+
+**Q6. What is the difference between BLEU and ROUGE?**
+
+BLEU emphasizes n-gram precision and is widely associated with machine translation. ROUGE emphasizes overlap and recall-oriented measures and is widely used in summarization.
+
+**Q7. What is regression testing in LLM applications?**
+
+Regression testing checks whether changes to models, prompts, or application components negatively affect previously working behavior.
+
+**Q8. Why is human evaluation important?**
+
+Human evaluation can assess nuanced meaning, correctness, usefulness, and context that automated metrics may fail to capture.
+
+**Q9. How do you evaluate a RAG application?**
+
+Evaluate retrieval using precision@K, recall@K, and ranking metrics. Evaluate generation using faithfulness, relevance, correctness, and completeness.
+
+**Q10. Why is semantic similarity not enough?**
+
+Two sentences can be semantically similar while containing different factual claims. Similarity does not guarantee correctness.
+
+---
+
+## 14. Practical Assignments
+
+Complete these exercises before moving to the next topic.
+
+### Assignment 1 – Basic Evaluation
+
+- Create 20 question-and-answer pairs.
+- Generate answers using an LLM.
+- Compare generated answers with reference answers.
+- Calculate semantic similarity.
+- Identify incorrect answers manually.
+
+### Assignment 2 – Hallucination Testing
+
+Prepare 10 questions whose answers are not present in your knowledge base.
+
+Check whether the model:
+- Admits that the information is unavailable.
+- Invents information.
+- Provides unsupported details.
+
+### Assignment 3 – RAG Evaluation
+
+Build a small RAG application and evaluate:
+- Precision@5.
+- Recall@5.
+- Faithfulness.
+- Answer relevance.
+
+### Assignment 4 – Regression Testing
+
+- Create a baseline prompt.
+- Create an improved prompt.
+- Run both on the same dataset.
+- Compare quality, latency, and cost.
+- Document the results.
+
+---
+
+## 15. Day 29 Summary
+
+Today we learned:
+
+- LLM evaluation.
+- Traditional ML vs LLM evaluation.
+- Accuracy, relevance, faithfulness, and completeness.
+- Hallucination rate.
+- Human evaluation and automated evaluation.
+- LLM-as-a-Judge.
+- BLEU, ROUGE, and semantic similarity.
+- RAG retrieval and generation evaluation.
+- Precision@K, Recall@K, and MRR.
+- Python-based semantic similarity evaluation.
+- Unit, integration, regression, load, and adversarial testing.
+- Prompt evaluation and A/B testing.
+- Production monitoring and observability.
+
+### What comes next?
+
+**Day 30 – AI Security, Prompt Injection and Responsible AI**
+
+Topics:
+- Prompt injection attacks.
+- Jailbreaking.
+- Data leakage.
+- Secure RAG systems.
+- LLM guardrails.
+- Input and output validation.
+- PII detection and protection.
+- Responsible AI.
+- Bias and fairness.
+- LLM security testing.
+- Practical secure chatbot project.
