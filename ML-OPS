@@ -28114,3 +28114,35 @@ Install:
 
 ```bash
 pip install torch torchvision pillow
+
+
+
+
+code:
+import torch
+from torchvision.models import resnet50, ResNet50_Weights
+from PIL import Image
+
+# Load pretrained model
+weights = ResNet50_Weights.DEFAULT
+model = resnet50(weights=weights)
+
+model.eval()
+
+# Load image
+image = Image.open("image.jpg").convert("RGB")
+
+# Apply preprocessing
+preprocess = weights.transforms()
+image_tensor = preprocess(image).unsqueeze(0)
+
+# Prediction
+with torch.no_grad():
+    output = model(image_tensor)
+
+# Get predicted class
+predicted_index = output.argmax(dim=1).item()
+
+categories = weights.meta["categories"]
+
+print("Prediction:", categories[predicted_index])
