@@ -27583,3 +27583,534 @@ We will learn how AI systems understand and process different types of informati
 ### Learning Objective
 
 By the end of Day 31, you should understand how modern AI applications process text, images, audio, and video together.
+
+
+# Day 31 – Multimodal AI: Vision, Audio, Video and Speech Models
+
+## 1. Introduction to Multimodal AI
+
+### What is Multimodal AI?
+
+**Multimodal AI** is a branch of Artificial Intelligence that enables machines to understand, process, and generate information from multiple types of data, called modalities.
+
+Traditional AI systems generally work with one type of input at a time. For example:
+
+- A traditional NLP model processes text.
+- A computer vision model processes images.
+- A speech recognition model processes audio.
+- A video analysis model processes video frames.
+
+Multimodal AI combines multiple modalities to understand information more comprehensively.
+
+### Example
+
+Imagine uploading a video of a person cooking and asking:
+
+"What ingredients is the person using, and what are they doing?"
+
+A multimodal AI system may:
+
+1. Extract video frames.
+2. Identify objects and ingredients in the images.
+3. Analyze spoken instructions in the audio.
+4. Understand the relationship between the visual content and speech.
+5. Generate a text-based explanation.
+
+This requires more than one type of AI processing.
+
+### Why is Multimodal AI Important?
+
+Real-world information is not limited to text.
+
+Humans naturally understand the world through:
+
+- Vision
+- Hearing
+- Language
+- Movement
+- Spatial information
+
+Multimodal AI attempts to build systems that can process several of these information types together.
+
+### Real-World Applications
+
+| Application | Modalities |
+|---|---|
+| Autonomous vehicles | Images, video, audio, sensors |
+| Medical diagnosis | Medical images, text, patient records |
+| Virtual assistants | Text, speech, images |
+| Video summarization | Video, audio, text |
+| Robotics | Vision, audio, movement, sensor data |
+| Document understanding | Text, images, tables, layouts |
+| Security monitoring | Video, audio |
+| Accessibility tools | Images, speech, text |
+
+---
+
+## 2. Unimodal AI vs Multimodal AI
+
+### Unimodal AI
+
+Unimodal AI processes only one type of data.
+
+Examples:
+
+- Sentiment analysis using text.
+- Image classification using images.
+- Speech recognition using audio.
+- Spam detection using email text.
+
+Architecture:
+
+Input → Model → Output
+
+Example:
+
+Text → Sentiment Model → Positive / Negative
+
+### Multimodal AI
+
+Multimodal AI processes multiple types of data.
+
+Example:
+
+Image + Text → Multimodal Model → Image Description
+
+Architecture:
+
+Text ───────┐
+            │
+Image ──────┼──> Multimodal Model ──> Output
+            │
+Audio ──────┤
+            │
+Video ──────┘
+
+### Comparison
+
+| Feature | Unimodal AI | Multimodal AI |
+|---|---|---|
+| Input | One modality | Multiple modalities |
+| Complexity | Usually lower | Usually higher |
+| Data processing | Single data type | Multiple data types |
+| Architecture | Often simpler | Often more complex |
+| Applications | Specialized tasks | Cross-modal tasks |
+| Example | Image classifier | Image-question answering |
+
+### Example
+
+Unimodal:
+
+Input: Image of a dog.
+
+Output: Dog.
+
+Multimodal:
+
+Input: Image of a dog + Question: "What is the dog doing?"
+
+Output: "The dog is running in a park."
+
+The second system understands both the image and the text question.
+
+---
+
+## 3. Understanding Different Modalities
+
+A modality represents a particular type of information.
+
+### 3.1 Text Modality
+
+Text includes:
+
+- Documents
+- Emails
+- Articles
+- Questions
+- Conversations
+- Code
+- Reports
+
+Common models:
+
+- BERT
+- GPT
+- T5
+- LLaMA
+- Mistral
+
+Applications:
+
+- Text classification
+- Translation
+- Summarization
+- Question answering
+- Information extraction
+
+### 3.2 Image Modality
+
+Images contain visual information represented as pixels.
+
+Examples:
+
+- Photographs
+- Medical scans
+- Product images
+- Satellite images
+- Documents
+
+Common models:
+
+- CNN
+- ResNet
+- Vision Transformer
+- CLIP
+- BLIP
+
+Applications:
+
+- Image classification
+- Object detection
+- Image segmentation
+- Image captioning
+- Visual question answering
+
+### 3.3 Audio Modality
+
+Audio represents sound signals.
+
+Examples:
+
+- Human speech
+- Music
+- Environmental sounds
+- Telephone conversations
+- Recorded interviews
+
+Common models:
+
+- Whisper
+- Wav2Vec2
+- HuBERT
+- Audio Spectrogram Transformer
+
+Applications:
+
+- Speech recognition
+- Speaker identification
+- Audio classification
+- Speech translation
+- Sound event detection
+
+### 3.4 Video Modality
+
+Video consists of a sequence of images called frames, often accompanied by audio.
+
+Applications:
+
+- Action recognition
+- Video summarization
+- Activity detection
+- Surveillance analysis
+- Video question answering
+
+### 3.5 Sensor and Spatial Modalities
+
+Other modalities include:
+
+- GPS coordinates
+- Accelerometer readings
+- LiDAR
+- Radar
+- Depth maps
+- Motion tracking data
+
+These are especially important in robotics and autonomous vehicles.
+
+---
+
+## 4. Architecture of Multimodal AI
+
+A multimodal AI architecture generally contains three important components:
+
+1. Modality encoders
+2. Multimodal fusion
+3. Prediction or generation layers
+
+### General Architecture
+
+Text Input ─────> Text Encoder ──────┐
+                                     │
+Image Input ─────> Image Encoder ────┤
+                                     │
+Audio Input ─────> Audio Encoder ────┼──> Fusion Layer
+                                     │
+Video Input ─────> Video Encoder ────┘
+                                           |
+                                           v
+                                  Shared Representation
+                                           |
+                                           v
+                                  Prediction / Generation
+                                           |
+                                           v
+                                         Output
+
+### 4.1 Modality Encoders
+
+An encoder converts raw input into a numerical representation called an embedding.
+
+Examples:
+
+- Text encoder converts words into text embeddings.
+- Image encoder converts images into visual embeddings.
+- Audio encoder converts sound into audio embeddings.
+- Video encoder converts frames into visual or temporal embeddings.
+
+Why do we need encoders?
+
+Different modalities have different formats.
+
+An image contains pixels, while text contains tokens. Audio contains numerical signals.
+
+Encoders convert these different formats into representations that a model can process.
+
+### 4.2 Multimodal Fusion
+
+Fusion combines information from different modalities.
+
+For example:
+
+Image embedding + Text embedding → Combined representation
+
+This allows the model to understand relationships between modalities.
+
+### 4.3 Prediction or Generation Layer
+
+After combining information, the model performs a task.
+
+Examples:
+
+- Answering questions about images.
+- Generating image captions.
+- Summarizing videos.
+- Understanding speech.
+- Generating speech from text.
+
+---
+
+## 5. Types of Multimodal Fusion
+
+There are three common fusion approaches.
+
+### 5.1 Early Fusion
+
+Early fusion combines information from different modalities near the input stage.
+
+Example:
+
+Text embedding + Image embedding → Combined input → Model
+
+Advantages:
+
+- Can learn relationships between modalities early.
+- Allows interactions between different input features.
+
+Disadvantages:
+
+- Requires compatible representations.
+- Can increase computational complexity.
+- Missing modalities can create challenges.
+
+### 5.2 Late Fusion
+
+Late fusion processes each modality separately and combines the results near the output stage.
+
+Architecture:
+
+Image → Image Model → Prediction ──┐
+                                   ├──> Combined Result
+Text → Text Model → Prediction ────┘
+
+Advantages:
+
+- Individual models can be trained independently.
+- Easier to develop and maintain.
+- Useful when modalities have different processing requirements.
+
+Disadvantages:
+
+- May miss detailed interactions between modalities.
+- Combining only final predictions can lose useful information.
+
+### 5.3 Intermediate Fusion
+
+Intermediate fusion combines information inside the model, after initial modality-specific processing.
+
+Architecture:
+
+Image → Image Encoder ───────┐
+                             ├──> Fusion Layers → Output
+Text → Text Encoder ─────────┘
+
+Advantages:
+
+- Learns relationships between modalities.
+- Maintains modality-specific processing.
+- Often useful in modern multimodal architectures.
+
+### Comparison
+
+| Fusion Type | Combination Stage |
+|---|---|
+| Early Fusion | Input or early feature stage |
+| Intermediate Fusion | Internal feature layers |
+| Late Fusion | Prediction or output stage |
+
+---
+
+## 6. Computer Vision Fundamentals
+
+Computer Vision is a field of AI that enables machines to understand visual information.
+
+### Main Computer Vision Tasks
+
+#### 6.1 Image Classification
+
+Assigns a category to an image.
+
+Example:
+
+Input image → Classification Model → Cat
+
+#### 6.2 Object Detection
+
+Identifies objects and their locations using bounding boxes.
+
+Example:
+
+A photograph containing:
+
+- One person
+- Two cars
+- Three dogs
+
+The model detects each object and its location.
+
+#### 6.3 Image Segmentation
+
+Divides an image into meaningful regions.
+
+Types:
+
+- Semantic segmentation
+- Instance segmentation
+- Panoptic segmentation
+
+#### 6.4 Image Captioning
+
+Generates a natural-language description of an image.
+
+Example:
+
+Image → "A person riding a bicycle on a city street."
+
+#### 6.5 Visual Question Answering
+
+Answers questions about an image.
+
+Example:
+
+Question: "How many people are in this image?"
+
+Answer: "There are three people."
+
+### Popular Computer Vision Models
+
+| Model | Main Purpose |
+|---|---|
+| CNN | Image feature extraction |
+| ResNet | Image classification |
+| YOLO | Object detection |
+| Faster R-CNN | Object detection |
+| U-Net | Image segmentation |
+| ViT | Vision Transformer |
+| CLIP | Image-text understanding |
+| BLIP | Vision-language tasks |
+
+---
+
+## 7. Convolutional Neural Networks (CNN)
+
+A Convolutional Neural Network is a deep learning architecture commonly used for image processing.
+
+CNNs automatically learn visual features from images.
+
+### How CNN Works
+
+A typical CNN contains:
+
+1. Input layer
+2. Convolutional layer
+3. Activation function
+4. Pooling layer
+5. Fully connected layer
+6. Output layer
+
+Architecture:
+
+Input Image
+     |
+     v
+Convolution
+     |
+     v
+ReLU Activation
+     |
+     v
+Pooling
+     |
+     v
+Feature Extraction
+     |
+     v
+Fully Connected Layer
+     |
+     v
+Classification
+
+### Convolutional Layer
+
+The convolutional layer applies filters to an image to detect features.
+
+Early layers may learn:
+
+- Edges
+- Lines
+- Corners
+
+Deeper layers may learn:
+
+- Shapes
+- Textures
+- Object parts
+- Complex visual patterns
+
+### Pooling Layer
+
+Pooling reduces the spatial dimensions of feature maps.
+
+Max pooling selects the maximum value within a region.
+
+Benefits:
+
+- Reduces computation.
+- Reduces feature-map dimensions.
+- Can make representations less sensitive to small shifts.
+
+### Python Example: Image Classification Using a Pretrained ResNet
+
+Install:
+
+```bash
+pip install torch torchvision pillow
