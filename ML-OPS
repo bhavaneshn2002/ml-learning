@@ -28146,3 +28146,122 @@ predicted_index = output.argmax(dim=1).item()
 categories = weights.meta["categories"]
 
 print("Prediction:", categories[predicted_index])
+
+
+
+8. Vision Transformers (ViT)
+Vision Transformer is a deep learning architecture that applies the Transformer concept to images.
+
+Traditional CNNs process images through convolutional filters.
+
+Vision Transformers divide images into smaller patches and process these patches as tokens.
+How Vision Transformer Works
+Suppose an image has dimensions:
+
+224 × 224
+
+If we divide it into patches of:
+
+16 × 16
+
+Then:
+
+Number of patches = (224 / 16) × (224 / 16)
+
+Number of patches = 14 × 14 = 196
+
+Each patch is converted into an embedding.
+
+Architecture:
+
+Input Image
+|
+v
+Divide into Patches
+|
+v
+Patch Embeddings
+|
+v
+Positional Embeddings
+|
+v
+Transformer Encoder
+|
+v
+Classification Head
+|
+v
+Prediction
+Important Concepts
+Patch Embedding
+
+Converts image patches into numerical vectors.
+
+Positional Embedding
+
+Provides information about the location of each patch.
+
+Self-Attention
+
+Allows the model to learn relationships between different patches.
+CNN vs Vision Transformer
+Feature	CNN	Vision Transformer
+Main operation	Convolution	Self-attention
+Input processing	Feature maps	Image patches
+Local patterns	Strong inductive bias	Learned through attention
+Global relationships	Built through layers	Attention can connect distant patches
+Training data	Can work well with smaller datasets	Often benefits from large-scale pretraining
+When to Use ViT?
+Use Vision Transformers when:
+- Large-scale pretrained models are available.
+- You need strong visual representations.
+- The task requires global relationships between image regions.
+- You are working with modern vision-language architectures.
+9. CLIP – Contrastive Language-Image Pretraining
+CLIP is a multimodal model developed by OpenAI.
+
+It learns relationships between images and natural-language descriptions.
+
+Unlike a traditional image classifier, CLIP can compare images with text descriptions.
+How CLIP Works
+CLIP contains two main encoders:
+1. Image Encoder
+2. Text Encoder
+Architecture:
+
+Image ──> Image Encoder ──> Image Embedding
+|
+v
+Similarity Score
+^
+|
+Text ───> Text Encoder ───> Text Embedding
+
+The model learns to bring matching image-text representations closer together in embedding space.
+
+It learns to distinguish matching pairs from non-matching pairs.
+Example
+Image:
+
+A dog running in a park.
+
+Text descriptions:
+1. A dog running in a park.
+2. A cat sleeping on a sofa.
+3. A person driving a car.
+CLIP calculates similarity scores between the image and each text description.
+
+The matching description should receive the highest similarity score.
+Contrastive Learning
+Contrastive learning trains a model using positive and negative pairs.
+
+Positive pair:
+
+Image of a dog + Text describing that dog.
+
+Negative pair:
+
+Image of a dog + Text describing a car.
+
+The objective is to make matching representations more similar than mismatched representations.
