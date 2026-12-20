@@ -28265,3 +28265,40 @@ Negative pair:
 Image of a dog + Text describing a car.
 
 The objective is to make matching representations more similar than mismatched representations.
+
+
+
+
+code:
+import torch
+from PIL import Image
+from transformers import CLIPProcessor, CLIPModel
+
+model_name = "openai/clip-vit-base-patch32"
+
+model = CLIPModel.from_pretrained(model_name)
+processor = CLIPProcessor.from_pretrained(model_name)
+
+image = Image.open("image.jpg").convert("RGB")
+
+texts = [
+    "A dog running in a park",
+    "A cat sleeping on a sofa",
+    "A person driving a car"
+]
+
+inputs = processor(
+    text=texts,
+    images=image,
+    return_tensors="pt",
+    padding=True
+)
+
+with torch.no_grad():
+    outputs = model(**inputs)
+
+similarity = outputs.logits_per_image
+probabilities = similarity.softmax(dim=1)
+
+for text, score in zip(texts, probabilities[0]):
+    print(text, float(score))
