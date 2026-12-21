@@ -28302,3 +28302,56 @@ probabilities = similarity.softmax(dim=1)
 
 for text, score in zip(texts, probabilities[0]):
     print(text, float(score))
+
+
+
+
+
+
+
+# Day 32 – Fine-Tuning Large Language Models: Transfer Learning, LoRA, QLoRA and PEFT
+
+## 1. Introduction to Fine-Tuning
+
+### What is Fine-Tuning?
+
+**Fine-tuning** is the process of taking a pretrained machine learning model and training it further on a smaller, task-specific dataset to adapt it to a particular application.
+
+Large Language Models (LLMs) are generally pretrained on massive datasets containing books, websites, articles, code, and other text.
+
+This pretraining allows them to learn:
+
+- Language patterns
+- Grammar
+- Context
+- Reasoning patterns
+- General knowledge
+- Relationships between words
+- Text generation
+
+However, a general-purpose LLM may not perform optimally for a specific business requirement.
+
+For example, imagine a company wants an AI assistant that understands its internal customer-support terminology and responds according to its support policies.
+
+A general LLM may not know the company's preferred response format or domain-specific terminology.
+
+Fine-tuning can help adapt the model using examples of the desired behavior.
+
+### Example
+
+Suppose we have a pretrained model:
+
+```text
+Pretrained LLM
+      |
+      v
+General Language Understanding
+      |
+      v
+Fine-Tuning Dataset
+      |
+      v
+Fine-Tuned LLM
+      |
+      v
+Domain-Specific Responses
