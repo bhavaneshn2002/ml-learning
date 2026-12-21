@@ -28659,3 +28659,28 @@ What is Python?	Python is a programming language.
 What is SQL?	SQL is used to manage relational databases.
 What is an API?	An API allows software systems to communicate.
 SFT Workflow
+
+
+
+Pretrained LLM
+      |
+      v
+Prepare Instruction Dataset
+      |
+      v
+Tokenization
+      |
+      v
+Training
+      |
+      v
+Loss Calculation
+      |
+      v
+Backpropagation
+      |
+      v
+Updated Model
+      |
+      v
+Evaluation
