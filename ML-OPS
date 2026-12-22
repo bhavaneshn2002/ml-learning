@@ -30011,3 +30011,179 @@ External APIs         Vector Database
             |
             v
            User
+
+
+
+
+
+Real-World Applications
+Application	LLM Capabilities
+Customer Support Assistant	Answers customer questions
+AI Research Assistant	Searches and summarizes information
+Enterprise Chatbot	Retrieves company documents
+Coding Assistant	Generates and explains code
+Data Analyst Assistant	Queries databases and analyzes data
+HR Assistant	Answers employee policy questions
+Financial Assistant	Extracts and summarizes financial information
+2. Why Do We Need LLM Application Frameworks?
+We can interact with an LLM directly using an API.
+
+Example:
+response = client.responses.create(    model="your-model",    input="Explain machine learning.")
+
+
+This works for simple applications.
+
+However, when an application becomes more complex, we may need:
+- Multiple prompts.
+- Multiple LLM calls.
+- Document retrieval.
+- Tool execution.
+- Memory.
+- Conditional workflows.
+- Error handling.
+- Structured outputs.
+Managing all these components manually can become difficult.
+
+Frameworks help organize these components.
+Popular LLM Application Frameworks
+Framework	Main Purpose
+LangChain	Building LLM applications
+LangGraph	Stateful, graph-based AI workflows
+LlamaIndex	Connecting LLMs to external data
+Haystack	Building search and RAG applications
+Semantic Kernel	Integrating AI into applications
+DSPy	Programming and optimizing LLM pipelines
+Why Learn LangChain and LangGraph?
+LangChain provides components for connecting LLMs with prompts, tools, retrievers, and other application services.
+
+LangGraph provides a way to build stateful workflows with explicit control over execution, branching, persistence, and human approval.
+
+They are useful when moving from simple LLM calls to production-oriented AI applications.
+3. What is LangChain?
+Definition
+LangChain is an open-source framework for developing applications powered by language models.
+
+It provides components and integrations for connecting LLMs with:
+- Prompts.
+- Models.
+- Output parsers.
+- Document loaders.
+- Text splitters.
+- Embeddings.
+- Vector databases.
+- Retrievers.
+- Tools.
+Why Use LangChain?
+Without a framework, developers often need to manually manage:
+- API calls.
+- Prompt formatting.
+- Document processing.
+- Retrieval logic.
+- Output conversion.
+- Model integrations.
+LangChain provides reusable components for these tasks.
+Basic LangChain Architecture
+User Input
+    |
+    v
+Prompt Template
+    |
+    v
+Language Model
+    |
+    v
+Output Parser
+    |
+    v
+Application Response
+
+
+Main Components
+1. Models
+2. Prompt templates
+3. Output parsers
+4. Chains and runnables
+5. Document loaders
+6. Text splitters
+7. Embeddings
+8. Vector stores
+9. Retrievers
+10. Tools
+4. Installing LangChain
+LangChain is available through Python packages.
+Step 1: Create a Virtual Environment
+python -m venv venv
+
+
+Activate it on Windows:
+venv\Scripts\activate
+
+
+Activate it on Linux or macOS:
+source venv/bin/activate
+
+
+Step 2: Install Packages
+pip install -U langchain langchain-core langchain-openai python-dotenv
+
+
+For additional integrations, install their specific packages.
+
+For example, the Hugging Face integration:
+pip install -U langchain-huggingface
+
+
+Step 3: Configure Environment Variables
+Create a .env file:
+OPENAI_API_KEY=your_api_key_here
+
+
+Never commit your real API key to GitHub.
+
+Add the following to .gitignore:
+.env
+venv/
+__pycache__/
+
+
+5. Understanding LLM Models in LangChain
+LangChain supports integrations with different language models.
+
+Examples include:
+- OpenAI models.
+- Anthropic models.
+- Google models.
+- Hugging Face models.
+- Locally hosted models.
+The integration package depends on the provider.
+Example: Using an OpenAI Chat Model
+from dotenv import load_dotenvfrom langchain_openai import ChatOpenAIload_dotenv()llm = ChatOpenAI(    model="your-supported-model",    temperature=0)response = llm.invoke(    "Explain supervised learning.")print(response.content)
+
+
+Replace the model placeholder with a model available to your account.
+Important Parameters
+Model
+
+Specifies which LLM should process the request.
+
+Temperature
+
+Controls the randomness of generated responses.
+
+A lower temperature generally produces more predictable outputs.
+
+Max Tokens
+
+Controls the maximum generated output length where supported by the model integration.
+
+Top P
+
+Controls sampling through nucleus sampling where supported.
+Temperature Example
+Temperature	General Behavior
+0.0	More deterministic
+0.3	Relatively consistent
+0.7	More varied
+1.0	More diverse
+Actual behavior depends on the model and provider
