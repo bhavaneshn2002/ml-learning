@@ -31999,3 +31999,65 @@ Complete Fine-Tuning Workflow
                      |
                      |
                  Deployment
+
+
+
+
+
+
+
+
+6. Types of Fine-Tuning
+There are several approaches to fine-tuning.
+
+The most important ones are:
+1. Full Fine-Tuning.
+2. Parameter-Efficient Fine-Tuning (PEFT).
+3. Instruction Fine-Tuning.
+4. Supervised Fine-Tuning (SFT).
+5. Domain-Specific Fine-Tuning.
+6.1 Full Fine-Tuning
+Full Fine-Tuning means updating all or nearly all trainable parameters of a pre-trained model using a new dataset.
+
+Suppose a model contains 7 billion parameters.
+
+During full fine-tuning, the training process updates all 7 billion parameters.
+Architecture
+          Pre-Trained Model
+                  |
+                  |
+          Layer 1 Parameters
+                  |
+          Layer 2 Parameters
+                  |
+          Layer 3 Parameters
+                  |
+          Layer 4 Parameters
+                  |
+                  |
+           All Layers Updated
+                  |
+                  |
+          Fine-Tuned Model
+
+
+Advantages
+- Can adapt the entire model to a target task.
+- Allows extensive changes to model behavior.
+- Can achieve strong results with sufficient data and compute.
+Disadvantages
+- High GPU memory requirements.
+- Expensive training.
+- More storage required.
+- Greater risk of catastrophic forgetting.
+- Can be difficult to manage multiple model versions.
+What Is Catastrophic Forgetting?
+Catastrophic forgetting happens when a neural network learns new information but loses some of its previously learned knowledge.
+
+Example:
+
+A general-purpose LLM is fine-tuned extensively on financial documents.
+
+It becomes very good at financial terminology but may perform worse on some general language tasks.
+
+This is one reason why careful training and evaluation are important.
