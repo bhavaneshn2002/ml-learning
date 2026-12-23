@@ -31730,3 +31730,69 @@ Context window full
 
 
 Day 34 Goal: Understand how to improve retrieval quality, reduce irrelevant context, and build more reliable enterprise-grade RAG applications.
+
+
+# Day 32 – Fine-Tuning Large Language Models: Transfer Learning, LoRA, QLoRA and PEFT
+
+## 1. What is Fine-Tuning?
+
+**Fine-Tuning** is the process of taking an already pre-trained machine learning model or Large Language Model (LLM) and training it further on a specific dataset to improve its performance on a particular task.
+
+Large Language Models such as GPT, Llama, Mistral and Qwen are initially trained on massive amounts of text data.
+
+They learn:
+- Grammar and language structure.
+- General knowledge.
+- Context understanding.
+- Reasoning patterns.
+- Text generation.
+- Question answering.
+
+However, a general-purpose model may not perform optimally for every specialized task.
+
+For example:
+- Medical question answering.
+- Financial document analysis.
+- Legal document summarization.
+- Customer support.
+- Code generation.
+- Company-specific knowledge extraction.
+
+Fine-tuning helps adapt an existing model to these specialized tasks.
+
+### Example
+
+Suppose we have a general-purpose LLM.
+
+We want to build a customer support chatbot for an e-commerce company.
+
+The model should understand:
+- Order tracking.
+- Refund policies.
+- Product returns.
+- Delivery issues.
+- Customer complaints.
+
+Instead of training a new LLM from scratch, we can fine-tune an existing model using customer support conversations.
+
+The resulting model becomes better at handling customer support tasks.
+
+### Basic Architecture
+
+```text
+             Pre-trained LLM
+                    |
+                    |
+             Training Dataset
+                    |
+                    |
+               Fine-Tuning
+                    |
+                    |
+             Updated Model
+                    |
+                    |
+           Specialized Application
+                    |
+                    |
+             User Interaction
