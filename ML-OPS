@@ -31965,3 +31965,37 @@ Use an optimizer such as AdamW to update the selected parameters.
 Step 8: Evaluate the Model
 Test the fine-tuned model using validation and test datasets.
 Complete Fine-Tuning Workflow
+
+
+
+             Pre-Trained Model
+                     |
+                     |
+              Dataset Preparation
+                     |
+                     |
+                  Cleaning
+                     |
+                     |
+                  Tokenizer
+                     |
+                     |
+               Model Training
+                     |
+                     |
+                 Loss Function
+                     |
+                     |
+               Backpropagation
+                     |
+                     |
+              Parameter Updates
+                     |
+                     |
+              Model Evaluation
+                     |
+                     |
+             Fine-Tuned Model
+                     |
+                     |
+                 Deployment
