@@ -31796,3 +31796,172 @@ The resulting model becomes better at handling customer support tasks.
                     |
                     |
              User Interaction
+
+
+
+
+
+
+            2. Why Do We Need Fine-Tuning?
+A general-purpose LLM is trained to perform a wide variety of tasks.
+
+However, real-world applications often require specialized behavior.
+
+Fine-tuning helps solve this problem.
+Common Use Cases
+Application	Fine-Tuning Purpose
+Healthcare	Medical terminology and question answering
+Finance	Financial document classification
+Customer Support	Company-specific response behavior
+Education	Personalized tutoring
+Legal	Legal document analysis
+Software Engineering	Programming assistance
+Sentiment Analysis	Domain-specific sentiment classification
+Cybersecurity	Security-related text classification
+Example: Customer Support
+Without fine-tuning:
+
+User:
+What is your company's refund policy?
+
+LLM:
+Most companies provide refunds within 7–30 days depending on their policies.
+
+With appropriate fine-tuning:
+
+User:
+What is your company's refund policy?
+
+LLM:
+Our company allows refunds within 14 days of delivery, provided the product meets our return conditions.
+
+The second response demonstrates more specialized behavior.
+
+Important: Fine-tuning can teach a model how to respond and recognize patterns. It is not necessarily the best way to provide frequently changing factual information. For that, Retrieval-Augmented Generation (RAG) is often more suitable.
+3. What is Transfer Learning?
+Transfer Learning is a machine learning technique where knowledge learned by a model on one task is reused to solve another related task.
+
+Instead of training a model from scratch, we start with an existing pre-trained model.
+Example
+Suppose we train a neural network to recognize different animals.
+
+The model learns:
+- Edges.
+- Shapes.
+- Textures.
+- Patterns.
+- Object features.
+Later, we want to classify different types of birds.
+
+Instead of training a new model from zero, we reuse the previously learned knowledge and adapt the model to the new task.
+
+This is Transfer Learning.
+Transfer Learning Architecture
+       Large Training Dataset
+                 |
+                 |
+          Pre-trained Model
+                 |
+                 |
+          Learned Features
+                 |
+                 |
+          Target Dataset
+                 |
+                 |
+          Transfer Learning
+                 |
+                 |
+          Target Task Model
+
+
+Transfer Learning vs Training from Scratch
+Feature	Training from Scratch	Transfer Learning
+Initial Model	Random initialization	Pre-trained model
+Training Data	Usually large	Can be smaller
+Training Time	Usually longer	Usually shorter
+Compute Requirements	High	Often lower
+Learned Knowledge	Learned from new data	Reuses existing knowledge
+Practical Usage	Specialized situations	Common in industry
+Where Is Transfer Learning Used?
+- Computer Vision.
+- Natural Language Processing.
+- Speech Recognition.
+- Image Classification.
+- Medical Imaging.
+- Large Language Models.
+Fine-tuning is one of the ways to perform transfer learning.
+4. What Is a Pre-Trained Model?
+A Pre-Trained Model is a model that has already been trained on a large dataset before being adapted to a particular task.
+
+Examples include:
+Model	Organization
+GPT	OpenAI
+Llama	Meta
+Mistral	Mistral AI
+Qwen	Alibaba
+Gemma	Google
+BERT	Google
+T5	Google
+Pre-trained models already contain learned representations and patterns.
+Example
+A pre-trained language model can understand:
+- What a sentence means.
+- How words relate to each other.
+- How questions are structured.
+- How to generate meaningful text.
+Fine-tuning modifies some or all of its parameters to improve its behavior on a target task.
+5. How Does Fine-Tuning Work?
+Fine-tuning generally involves the following steps.
+Step 1: Select a Pre-Trained Model
+Choose an existing model suitable for your application.
+
+Example:
+
+Llama, Mistral or Qwen.
+Step 2: Prepare a Dataset
+Create a dataset containing examples relevant to the target task.
+
+Example:
+[
+  {
+    "instruction": "What is machine learning?",
+    "input": "",
+    "output": "Machine learning is a branch of AI that enables systems to learn patterns from data."
+  },
+  {
+    "instruction": "What is deep learning?",
+    "input": "",
+    "output": "Deep learning is a subset of machine learning that uses multi-layer neural networks."
+  }
+]
+
+
+Step 3: Tokenization
+Convert text into tokens that the model can process.
+
+Example:
+Input:
+Machine learning is interesting.
+
+Tokens:
+["Machine", " learning", " is", " interesting", "."]
+
+Token IDs:
+[1234, 567, 89, 2345, 13]
+
+
+The actual tokenization and IDs depend on the model's tokenizer.
+Step 4: Forward Propagation
+The model processes the input and generates predictions.
+Step 5: Calculate Loss
+Compare the model's predicted output with the expected output.
+
+For language modeling, cross-entropy loss is commonly used.
+Step 6: Backpropagation
+Calculate gradients to determine how model parameters should change.
+Step 7: Update Parameters
+Use an optimizer such as AdamW to update the selected parameters.
+Step 8: Evaluate the Model
+Test the fine-tuned model using validation and test datasets.
+Complete Fine-Tuning Workflow
