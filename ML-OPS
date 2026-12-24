@@ -34006,10 +34006,7 @@ Today we learned:
 | Value Function | Expected future reward |
 | RLHF | Learning from human feedback |
 | Reward Model | Predicts preference scores |
-| PPO | Proximal Policy Optimization |
-| DPO | Direct Preference Optimization |
-| KL Divergence | Measures distribution differences |
-| AI Alignment
+
 
 
 
