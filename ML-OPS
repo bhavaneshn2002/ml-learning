@@ -34006,11 +34006,88 @@ Today we learned:
 | Value Function | Expected future reward |
 | RLHF | Learning from human feedback |
 | Reward Model | Predicts preference scores |
+PPO
 
+Proximal Policy Optimization
 
+DPO
 
+Direct Preference Optimization
 
+KL Divergence
+
+Measures distribution differences
+
+AI Alignment
+
+Aligning AI behavior with intended goals
+
+Reward Hacking
+
+Exploiting weaknesses in reward signals
+
+35. Next Day Topic
+
+Day 34 – Multimodal AI and Vision-Language Models: CLIP, Vision Transformers, Image Understanding and Video AI
+
+Topics to cover:
+
+What is Multimodal AI?
+
+Unimodal vs Multimodal Learning.
+
+Types of Data: Text, Image, Audio and Video.
+
+Multimodal Machine Learning Architecture.
+
+What are Vision-Language Models (VLMs)?
+
+What is CLIP?
+
+Contrastive Learning.
+
+Image and Text Embeddings.
+
+Vision Transformers (ViT).
+
+How Vision Transformers Work.
+
+CNN vs Vision Transformer.
+
+Image Classification.
+
+Image Captioning.
+
+Visual Question Answering (VQA).
+
+Image-Text Retrieval.
+
+What is GPT-4o-style Multimodal Processing?
+
+What is LLaVA?
+
+What is BLIP and BLIP-2?
+
+What is Image-to-Text Generation?
+
+Video Understanding.
+
+Audio-Visual AI.
+
+Multimodal RAG.
+
+Practical CLIP Implementation.
+
+Practical Vision-Language Model Implementation.
+
+Real-World Applications.
+
+Interview Questions.
+
+Practical Exercises and Mini Projects.
 
 Learning Journey: Day 33 completed – Reinforcement Learning for LLMs: RLHF, PPO, DPO and AI Alignment.
 
 Next: Day 34 – Multimodal AI and Vision-Language Models.
+
+
