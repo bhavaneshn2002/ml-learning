@@ -36065,9 +36065,7 @@ Today we learned:
 12. LLaVA connects visual representations with language models.
 13. VQA answers questions about images.
 14. Image captioning generates textual descriptions.
-15. Video understanding analyzes visual and temporal information.
-16. Multimodal RAG retrieves information from multiple modalities.
-17. Human evaluation is important for measuring multimodal model quality.
+
 
 ### Important Concepts to Remember
 
