@@ -39908,3 +39908,1964 @@ ai-research-assistant/
 
 
 Day 36 – Production-Ready Agentic AI: Advanced LangGraph, Multi-Agent Orchestration, MCP, Deployment, Observability and MLOps
+
+
+# Day 36 – Production-Ready Agentic AI: Advanced LangGraph, Multi-Agent Orchestration, MCP, Deployment, Observability and MLOps
+
+## 1. What Are Production-Ready AI Agents?
+
+A production-ready AI agent is an agentic system designed to operate reliably, securely, and efficiently in real-world applications.
+
+A basic AI agent might answer questions or call a Python function. A production-ready agent must also handle:
+
+- Multiple users and concurrent requests.
+- Tool failures and API timeouts.
+- Persistent state and conversation history.
+- Authentication and authorization.
+- Monitoring and logging.
+- Cost and latency optimization.
+- Security and human approval.
+- Deployment and scaling.
+
+### Example
+
+Consider an enterprise AI assistant that analyzes customer support requests.
+
+It must:
+
+1. Receive a customer request.
+2. Identify the problem.
+3. Retrieve relevant customer information.
+4. Search the company's knowledge base.
+5. Prepare a response.
+6. Request human approval when necessary.
+7. Save the result.
+8. Record execution details for monitoring.
+
+This requires more than an LLM call. It requires an entire application architecture.
+
+---
+
+## 2. Basic Agent vs Production Agent
+
+| Feature | Basic Agent | Production Agent |
+|---|---|---|
+| Execution | Simple | Managed workflow |
+| Memory | Temporary | Persistent |
+| Tool usage | Basic functions | Secure integrations |
+| Error handling | Limited | Retry and recovery |
+| Monitoring | Minimal | Tracing and metrics |
+| Security | Basic | Access control and validation |
+| Deployment | Local Python | Cloud or server |
+| Evaluation | Manual | Continuous evaluation |
+| Scaling | Limited | Designed for concurrent users |
+
+### Production architecture
+
+```text
+                  USERS
+                    |
+                    v
+               FRONTEND
+                    |
+                    v
+                FASTAPI
+                    |
+                    v
+            AUTHENTICATION
+                    |
+                    v
+             AGENT SERVICE
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       PLANNER   MEMORY    ORCHESTRATOR
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+             TOOL EXECUTION
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+        MCP       DATABASE   EXTERNAL APIs
+       SERVER
+                    |
+                    v
+             FINAL RESPONSE
+                    |
+                    v
+             OBSERVABILITY
+                    |
+                    v
+              MONITORING
+```
+
+---
+
+## 3. Advanced LangGraph Architecture
+
+In Day 35, we learned that LangGraph uses nodes, edges, and state to build agent workflows.
+
+Now let's understand more advanced features.
+
+### Important components
+
+| Component | Purpose |
+|---|---|
+| StateGraph | Defines a graph-based workflow |
+| State | Stores workflow information |
+| Node | Executes a task |
+| Edge | Connects nodes |
+| Conditional Edge | Selects the next node |
+| Checkpointer | Saves workflow state |
+| Interrupt | Pauses execution for external input |
+| Command | Combines state updates and routing |
+
+### Example workflow
+
+Suppose we want to create an AI research assistant.
+
+```text
+              START
+                |
+                v
+          INPUT VALIDATION
+                |
+                v
+          RESEARCH AGENT
+                |
+                v
+          QUALITY CHECK
+                |
+          +-----+-----+
+          |           |
+          v           v
+       APPROVED    INCOMPLETE
+          |           |
+          v           v
+       SUMMARY     RESEARCH AGAIN
+          |           |
+          v           +----> QUALITY CHECK
+        FINAL
+          |
+          v
+         END
+```
+
+This workflow contains conditional routing and a loop.
+
+---
+
+## 4. Conditional Routing in LangGraph
+
+Conditional routing allows a graph to select its next node based on the current state.
+
+### Example
+
+```python
+from typing import TypedDict
+
+from langgraph.graph import (
+    StateGraph,
+    START,
+    END
+)
+
+
+class AgentState(TypedDict):
+    question: str
+    research: str
+    status: str
+
+
+def research_node(state: AgentState):
+
+    return {
+        "research": "Research completed",
+        "status": "ready"
+    }
+
+
+def review_node(state: AgentState):
+
+    if state["research"]:
+        return {"status": "approved"}
+
+    return {"status": "incomplete"}
+
+
+def summary_node(state: AgentState):
+
+    return {
+        "status": "completed"
+    }
+
+
+def route_after_review(state: AgentState):
+
+    if state["status"] == "approved":
+        return "summary"
+
+    return "research"
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("research", research_node)
+builder.add_node("review", review_node)
+builder.add_node("summary", summary_node)
+
+builder.add_edge(START, "research")
+builder.add_edge("research", "review")
+
+builder.add_conditional_edges(
+    "review",
+    route_after_review,
+    {
+        "summary": "summary",
+        "research": "research"
+    }
+)
+
+builder.add_edge("summary", END)
+
+graph = builder.compile()
+
+result = graph.invoke({
+    "question": "What is Agentic AI?",
+    "research": "",
+    "status": "started"
+})
+
+print(result)
+```
+
+### What did we implement?
+
+1. Created a state schema.
+2. Created research, review, and summary nodes.
+3. Connected the nodes.
+4. Added conditional routing.
+5. Executed the graph.
+
+**Important:** The example is simplified. In a real system, add a retry counter or another stopping condition to prevent an endless loop.
+
+---
+
+## 5. LangGraph Persistence and Checkpointing
+
+A production agent should not lose its progress whenever execution stops.
+
+**Checkpointing** allows a workflow to save its state at different execution points.
+
+### Why is checkpointing important?
+
+Imagine an agent is performing a long-running task.
+
+It has already:
+
+- Collected research information.
+- Analyzed documents.
+- Prepared a summary.
+
+Suddenly, the application stops.
+
+Without persistence, the agent might need to start again.
+
+With checkpointing, it can resume from a saved state, subject to the workflow and checkpoint configuration.
+
+### Common uses
+
+- Long-running workflows.
+- Multi-step research.
+- Human approval processes.
+- Conversational applications.
+- Error recovery.
+- Workflow resumption.
+
+### Example using an in-memory checkpointer
+
+```python
+from typing import TypedDict
+
+from langgraph.graph import (
+    StateGraph,
+    START,
+    END
+)
+
+from langgraph.checkpoint.memory import (
+    InMemorySaver
+)
+
+
+class AgentState(TypedDict):
+    question: str
+    answer: str
+
+
+def answer_node(state: AgentState):
+
+    return {
+        "answer": (
+            f"Answer generated for: {state['question']}"
+        )
+    }
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("answer", answer_node)
+
+builder.add_edge(START, "answer")
+builder.add_edge("answer", END)
+
+checkpointer = InMemorySaver()
+
+graph = builder.compile(
+    checkpointer=checkpointer
+)
+
+config = {
+    "configurable": {
+        "thread_id": "research-session-001"
+    }
+}
+
+result = graph.invoke(
+    {
+        "question": "Explain Agentic AI",
+        "answer": ""
+    },
+    config=config
+)
+
+print(result)
+```
+
+### Important distinction
+
+`InMemorySaver` is useful for demonstrations and testing. It does not provide durable persistence across application restarts.
+
+For production, configure an appropriate persistent checkpointer, such as a supported PostgreSQL-backed implementation.
+
+---
+
+## 6. Durable Execution and Fault Tolerance
+
+**Durable execution** means designing workflows so they can recover from interruptions and continue reliably.
+
+### Common problems
+
+1. Network failure.
+2. API timeout.
+3. Database connection failure.
+4. Model provider errors.
+5. Invalid tool responses.
+6. Application restart.
+
+### Example retry mechanism
+
+```python
+import time
+
+
+def execute_with_retry(
+    function,
+    max_retries=3
+):
+
+    for attempt in range(max_retries):
+
+        try:
+            return function()
+
+        except Exception as error:
+
+            print(
+                f"Attempt {attempt + 1} failed: {error}"
+            )
+
+            if attempt < max_retries - 1:
+                time.sleep(2)
+
+    raise RuntimeError(
+        "Maximum retry attempts reached"
+    )
+```
+
+### Example usage
+
+```python
+def unreliable_api():
+
+    raise ConnectionError(
+        "API temporarily unavailable"
+    )
+
+
+try:
+
+    execute_with_retry(
+        unreliable_api,
+        max_retries=3
+    )
+
+except RuntimeError as error:
+
+    print(error)
+```
+
+### Best practices
+
+- Use retry limits.
+- Add exponential backoff.
+- Set API timeouts.
+- Handle exceptions.
+- Make operations idempotent when possible.
+- Save important workflow state.
+- Avoid repeating irreversible actions.
+
+**Idempotency:** An operation is idempotent when repeating the same operation does not produce additional unintended effects.
+
+For example, creating the same payment twice should not happen simply because a network timeout caused a retry.
+
+---
+
+## 7. Advanced Multi-Agent Orchestration
+
+Multi-agent orchestration means coordinating multiple specialized agents to accomplish a larger objective.
+
+### Common architectures
+
+#### 7.1 Supervisor Architecture
+
+A supervisor agent assigns tasks to specialized agents.
+
+```text
+             SUPERVISOR
+                  |
+        +---------+---------+
+        |         |         |
+        v         v         v
+     Research  Analysis   Writing
+      Agent     Agent      Agent
+        |         |         |
+        +---------+---------+
+                  |
+                  v
+             FINAL OUTPUT
+```
+
+#### 7.2 Hierarchical Architecture
+
+Agents are organized into multiple levels.
+
+```text
+             MANAGER AGENT
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      DATA TEAM         RESEARCH TEAM
+          |                 |
+      +---+---+         +---+---+
+      |       |         |       |
+      v       v         v       v
+    Clean  Analysis   Search  Summary
+    Agent   Agent     Agent   Agent
+```
+
+#### 7.3 Parallel Architecture
+
+Independent agents execute their work simultaneously.
+
+```text
+             USER REQUEST
+                   |
+                   v
+             ORCHESTRATOR
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Agent A  Agent B  Agent C
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+             RESULT MERGER
+                   |
+                   v
+               FINAL
+```
+
+### When should we use each?
+
+| Architecture | Best Use |
+|---|---|
+| Supervisor | Centralized task management |
+| Hierarchical | Large and complex projects |
+| Parallel | Independent tasks |
+| Sequential | Tasks with dependencies |
+
+### Important consideration
+
+More agents do not automatically mean better results.
+
+Every additional agent can introduce:
+
+- More model calls.
+- Higher cost.
+- More latency.
+- Coordination failures.
+- Additional security risks.
+
+Choose the simplest architecture that meets the task requirements.
+
+---
+
+## 8. What is MCP? – Model Context Protocol
+
+**Model Context Protocol (MCP)** is an open protocol that standardizes how AI applications connect to external tools, resources, and prompts.
+
+It helps AI applications communicate with different systems using a common integration approach.
+
+### Why do we need MCP?
+
+Imagine building an AI assistant that needs access to:
+
+- PostgreSQL.
+- GitHub.
+- Local files.
+- Internal company APIs.
+- Search services.
+
+Without a common protocol, developers may need to create separate integrations for each application.
+
+MCP provides a standardized way to expose capabilities to AI applications.
+
+### Basic MCP architecture
+
+```text
+              AI APPLICATION
+                    |
+                    v
+                MCP CLIENT
+                    |
+                    v
+                MCP SERVER
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+        TOOLS    RESOURCES  PROMPTS
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+             EXTERNAL SYSTEMS
+```
+
+### Important MCP components
+
+**1. MCP Host**
+
+The AI application that manages the interaction with MCP servers.
+
+Example: An AI desktop application.
+
+**2. MCP Client**
+
+The component inside the host that connects to an MCP server.
+
+**3. MCP Server**
+
+The service that exposes tools, resources, and prompts.
+
+**4. Tools**
+
+Executable operations that the client can discover and invoke.
+
+**5. Resources**
+
+Data or content that an MCP server makes available.
+
+**6. Prompts**
+
+Reusable prompt templates exposed by an MCP server.
+
+---
+
+## 9. MCP vs Traditional API Integration
+
+| Feature | Traditional API | MCP |
+|---|---|---|
+| Purpose | Application communication | AI application integration |
+| Interface | API-specific | Standardized protocol |
+| Discovery | Often predefined | Capability discovery |
+| Tools | Custom implementation | Standardized tool interface |
+| Resources | API-dependent | Defined resource concept |
+| Integration | Often provider-specific | Reusable MCP client/server pattern |
+
+MCP does not replace REST APIs or databases.
+
+An MCP server can itself use REST APIs, databases, or other services internally.
+
+### Example
+
+A company has an internal employee database.
+
+It can expose approved operations through an MCP server.
+
+An AI application can discover and invoke those operations through an MCP client.
+
+The MCP server remains responsible for authorization and safe access to the underlying system.
+
+---
+
+## 10. MCP Tools, Resources and Prompts
+
+MCP provides different ways to expose capabilities.
+
+### Tools
+
+Tools allow an AI application to request actions.
+
+Examples:
+
+- Search customer records.
+- Create a support ticket.
+- Calculate statistics.
+- Query a database.
+
+### Resources
+
+Resources provide information.
+
+Examples:
+
+- Company policies.
+- Documentation.
+- Project files.
+- Reference information.
+
+### Prompts
+
+Prompts provide reusable templates.
+
+Examples:
+
+- Summarize a document.
+- Review a pull request.
+- Analyze a customer complaint.
+
+### Comparison
+
+| MCP Feature | Main Purpose | Example |
+|---|---|---|
+| Tools | Perform actions | Create a ticket |
+| Resources | Access information | Read a policy |
+| Prompts | Reusable instructions | Generate a report |
+
+---
+
+## 11. Building a Simple MCP Server with Python
+
+We can use the Python MCP SDK to create an MCP server.
+
+### Installation
+
+```bash
+pip install "mcp[cli]"
+```
+
+### Example: Calculator MCP Server
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("Calculator Server")
+
+
+@mcp.tool()
+def add(a: float, b: float) -> float:
+
+    """Add two numbers."""
+
+    return a + b
+
+
+@mcp.tool()
+def multiply(a: float, b: float) -> float:
+
+    """Multiply two numbers."""
+
+    return a * b
+
+
+@mcp.tool()
+def subtract(a: float, b: float) -> float:
+
+    """Subtract the second number from the first."""
+
+    return a - b
+
+
+if __name__ == "__main__":
+
+    mcp.run(transport="stdio")
+```
+
+Save this as:
+
+```text
+calculator_server.py
+```
+
+### What is happening?
+
+1. We create an MCP server.
+2. We define Python functions.
+3. We expose the functions as MCP tools.
+4. The MCP client can discover the available tools.
+5. The client can request execution of a tool.
+
+### Important
+
+The server above uses standard input/output transport. It is intended for a local client that launches the server process. A network-hosted deployment may use a supported HTTP transport and appropriate authentication.
+
+---
+
+## 12. MCP Client and Server Communication
+
+An MCP client connects to an MCP server and discovers its capabilities.
+
+The following example demonstrates a Python client using the SDK's standard client-session and stdio transport APIs.
+
+```python
+import asyncio
+
+from mcp import ClientSession, StdioServerParameters
+
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command="python",
+        args=["calculator_server.py"]
+    )
+
+    async with stdio_client(server_params) as (
+        read_stream,
+        write_stream
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream
+        ) as session:
+
+            await session.initialize()
+
+            tools = await session.list_tools()
+
+            print("Available tools:")
+
+            for tool in tools.tools:
+                print(tool.name)
+
+            result = await session.call_tool(
+                "multiply",
+                arguments={
+                    "a": 10,
+                    "b": 5
+                }
+            )
+
+            print("Tool result:", result)
+
+
+asyncio.run(main())
+```
+
+### Expected result
+
+The client discovers tools such as:
+
+```text
+add
+multiply
+subtract
+```
+
+It then calls `multiply` with the arguments 10 and 5.
+
+The server returns the result of the operation.
+
+### What did we learn?
+
+- How to create an MCP server.
+- How to expose Python functions as tools.
+- How a client discovers available tools.
+- How a client invokes a tool.
+- How MCP connects AI applications to external capabilities.
+
+Always check the documentation for your installed SDK version when implementing an MCP client or server.
+
+---
+
+## 13. Connecting AI Agents to External Systems Using MCP
+
+MCP becomes especially useful when an AI agent needs access to multiple external services.
+
+### Example enterprise assistant
+
+An enterprise assistant might use:
+
+| MCP Server | Capabilities |
+|---|---|
+| Database Server | Query approved business data |
+| GitHub Server | Access repository information |
+| File Server | Read permitted documents |
+| Search Server | Search approved sources |
+| Ticket Server | Create and retrieve tickets |
+
+### Architecture
+
+```text
+                 AI AGENT
+                     |
+                     v
+                 MCP CLIENT
+                     |
+        +------------+------------+
+        |            |            |
+        v            v            v
+   DATABASE MCP  GITHUB MCP   FILE MCP
+     SERVER       SERVER       SERVER
+        |            |            |
+        v            v            v
+    PostgreSQL    GitHub       Documents
+```
+
+### Benefits
+
+- Standardized integrations.
+- Reusable tools.
+- Separation between AI applications and external systems.
+- Easier integration with different services.
+- Better organization of tool capabilities.
+
+### Security considerations
+
+- Use authentication.
+- Restrict access to approved operations.
+- Validate all tool arguments.
+- Do not expose unrestricted database access.
+- Protect secrets.
+- Audit sensitive actions.
+- Require approval for destructive operations.
+
+---
+
+## 14. Building Agent APIs with FastAPI
+
+AI agents often need to be accessible through an API.
+
+**FastAPI** is a Python framework used to build APIs.
+
+### Why FastAPI?
+
+- Simple Python syntax.
+- Automatic API documentation.
+- Input validation with Pydantic.
+- Asynchronous endpoint support.
+- Good integration with Python AI applications.
+
+### Installation
+
+```bash
+pip install fastapi uvicorn
+```
+
+### Example: Agent API
+
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+
+class AgentRequest(BaseModel):
+
+    question: str
+
+
+class AgentResponse(BaseModel):
+
+    answer: str
+
+
+def run_agent(question: str):
+
+    return (
+        f"Your question was received: {question}"
+    )
+
+
+@app.post(
+    "/agent",
+    response_model=AgentResponse
+)
+def agent_endpoint(request: AgentRequest):
+
+    answer = run_agent(request.question)
+
+    return {
+        "answer": answer
+    }
+
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "AI Agent API is running"
+    }
+```
+
+### Run the application
+
+```bash
+uvicorn main:app --reload
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+You can test the API using the automatically generated Swagger documentation.
+
+### What did we build?
+
+A simple API that:
+
+1. Accepts a question.
+2. Passes the question to an agent function.
+3. Generates a response.
+4. Returns structured JSON.
+
+This is a demonstration API. A real application would connect `run_agent()` to an actual LLM and workflow.
+
+---
+
+## 15. Asynchronous Execution and Background Tasks
+
+Some AI agent tasks take several seconds or minutes.
+
+Examples:
+
+- Researching a topic.
+- Processing large documents.
+- Analyzing datasets.
+- Generating lengthy reports.
+
+Blocking an API request for too long can create a poor user experience.
+
+### Synchronous execution
+
+The application waits until the task finishes.
+
+```text
+Request
+   |
+   v
+Execute Task
+   |
+   v
+Wait
+   |
+   v
+Return Result
+```
+
+### Asynchronous execution
+
+The application can start a task and continue handling other work while waiting for asynchronous operations.
+
+```text
+Request
+   |
+   v
+Start Task
+   |
+   v
+Return Task ID
+   |
+   v
+Background Processing
+   |
+   v
+Save Result
+   |
+   v
+Client Retrieves Result
+```
+
+### Simple Python example
+
+```python
+import asyncio
+
+
+async def research_task():
+
+    print("Research started")
+
+    await asyncio.sleep(2)
+
+    print("Research completed")
+
+    return "Research results"
+
+
+async def main():
+
+    result = await research_task()
+
+    print(result)
+
+
+asyncio.run(main())
+```
+
+### Important concepts
+
+| Concept | Meaning |
+|---|---|
+| Async | Allows asynchronous operations |
+| Await | Waits for an asynchronous result |
+| Background Task | Executes work outside the immediate response |
+| Queue | Stores tasks waiting for execution |
+| Worker | Processes queued tasks |
+
+For production workloads, consider dedicated task queues and workers rather than relying only on an in-process background task.
+
+---
+
+## 16. Agent Deployment with Docker
+
+Docker allows applications to run inside containers with their required dependencies.
+
+### Why Docker?
+
+- Consistent environments.
+- Easier deployment.
+- Dependency isolation.
+- Reproducible builds.
+- Simplified application packaging.
+
+### Example project structure
+
+```text
+ai-agent/
+│
+├── main.py
+├── requirements.txt
+├── Dockerfile
+├── .dockerignore
+└── .env
+```
+
+### requirements.txt
+
+```text
+fastapi
+uvicorn
+pydantic
+```
+
+### Dockerfile
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY main.py .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+### Build the Docker image
+
+```bash
+docker build -t ai-agent .
+```
+
+### Run the container
+
+```bash
+docker run -p 8000:8000 ai-agent
+```
+
+### Test the API
+
+```text
+http://localhost:8000/docs
+```
+
+### Production considerations
+
+- Do not copy secrets into the Docker image.
+- Use environment variables or a secrets manager.
+- Run as a non-root user where practical.
+- Pin and regularly update dependencies.
+- Add health checks.
+- Configure resource limits.
+- Scan images for vulnerabilities.
+
+---
+
+## 17. Agent Observability and Tracing
+
+**Observability** means understanding what is happening inside an application through logs, metrics, and traces.
+
+AI agents can execute many steps, so observing their behavior is essential.
+
+### What should we monitor?
+
+1. User requests.
+2. LLM calls.
+3. Tool calls.
+4. Tool execution errors.
+5. Workflow transitions.
+6. Token consumption.
+7. Execution time.
+8. Cost.
+9. Final response quality.
+
+### Three important observability concepts
+
+**1. Logs**
+
+Records of events that occurred during execution.
+
+Example:
+
+```text
+Agent started
+Search tool called
+Search completed
+Summary generated
+Agent completed
+```
+
+**2. Metrics**
+
+Numerical measurements of application performance.
+
+Examples:
+
+- Average response time.
+- Error rate.
+- Total token usage.
+- Successful task percentage.
+
+**3. Traces**
+
+Records of the path followed by a request across multiple components.
+
+Example:
+
+```text
+API Request
+    |
+    v
+Agent Execution
+    |
+    v
+LLM Call
+    |
+    v
+Search Tool
+    |
+    v
+Database Query
+    |
+    v
+Final Response
+```
+
+### Logs vs Metrics vs Traces
+
+| Type | Answers |
+|---|---|
+| Logs | What happened? |
+| Metrics | How much or how often? |
+| Traces | Where did the request go? |
+
+---
+
+## 18. LangSmith and Langfuse
+
+Two tools that can help monitor and evaluate LLM applications are LangSmith and Langfuse.
+
+### LangSmith
+
+LangSmith is an observability and evaluation platform for LLM applications and agent workflows.
+
+It helps developers:
+
+- Trace LLM calls.
+- Inspect agent execution.
+- Debug tool calls.
+- Evaluate outputs.
+- Analyze performance.
+
+### Langfuse
+
+Langfuse is an LLM observability and evaluation platform.
+
+It supports:
+
+- Tracing.
+- Prompt management.
+- Usage monitoring.
+- Cost tracking.
+- Evaluations.
+- Dataset-based testing.
+
+### Comparison
+
+| Feature | LangSmith | Langfuse |
+|---|---|---|
+| LLM tracing | Yes | Yes |
+| Debugging | Yes | Yes |
+| Evaluation | Yes | Yes |
+| Prompt management | Yes | Yes |
+| Open-source availability | Not fully open source | Open-source core |
+| Main use | LLM application development and observability | LLM observability and evaluation |
+
+The available features and hosting options can vary by product version and plan.
+
+---
+
+## 19. Agent Performance and Cost Optimization
+
+Production agents can become expensive if they make unnecessary LLM calls or repeatedly invoke tools.
+
+### Important optimization techniques
+
+**1. Model Selection**
+
+Use an appropriate model for each task.
+
+Example:
+
+- Smaller model for classification.
+- More capable model for complex reasoning.
+
+**2. Prompt Optimization**
+
+Remove unnecessary instructions and irrelevant context.
+
+**3. Context Management**
+
+Avoid sending the entire conversation history when only a small portion is needed.
+
+**4. Caching**
+
+Store reusable results to avoid repeating expensive operations.
+
+**5. Parallel Execution**
+
+Execute independent tasks simultaneously when appropriate.
+
+**6. Tool Optimization**
+
+Avoid unnecessary tool calls.
+
+**7. Execution Limits**
+
+Set limits on steps, tokens, time, and cost.
+
+### Example token cost calculation
+
+Suppose:
+
+- Input tokens = 10,000
+- Output tokens = 2,000
+- Input price = $0.50 per million tokens
+- Output price = $2.00 per million tokens
+
+Input cost:
+
+\[
+\frac{10,000}{1,000,000}\times 0.50
+= \$0.005
+\]
+
+Output cost:
+
+\[
+\frac{2,000}{1,000,000}\times 2.00
+= \$0.004
+\]
+
+Total cost:
+
+\[
+0.005 + 0.004 = \$0.009
+\]
+
+This is an illustrative calculation, not a current provider price.
+
+---
+
+## 20. Agent Testing and Evaluation
+
+An agent should be tested before it is deployed to users.
+
+### Testing levels
+
+**1. Unit Testing**
+
+Test individual functions and tools.
+
+**2. Integration Testing**
+
+Test communication between the LLM, tools, database, and other services.
+
+**3. Workflow Testing**
+
+Test the complete agent workflow.
+
+**4. Regression Testing**
+
+Check that changes do not break previously working behavior.
+
+**5. Security Testing**
+
+Check whether the agent can be manipulated into performing unauthorized operations.
+
+### Example: Unit testing a tool
+
+```python
+def multiply(a, b):
+
+    return a * b
+
+
+def test_multiply():
+
+    assert multiply(5, 4) == 20
+
+    assert multiply(0, 10) == 0
+
+    assert multiply(-2, 3) == -6
+
+
+test_multiply()
+
+print("All tests passed")
+```
+
+### Agent evaluation metrics
+
+| Metric | Purpose |
+|---|---|
+| Task Success Rate | Measures completed tasks |
+| Tool Selection Accuracy | Measures correct tool choice |
+| Tool Success Rate | Measures successful execution |
+| Latency | Measures execution time |
+| Cost per Task | Measures financial efficiency |
+| Hallucination Rate | Measures unsupported outputs |
+| Safety Violation Rate | Measures unsafe behavior |
+
+### Example task success rate
+
+Suppose an agent completes 90 tasks successfully out of 100.
+
+\[
+Success\ Rate = \frac{90}{100}\times 100
+\]
+
+\[
+Success\ Rate = 90\%
+\]
+
+A high success rate is useful, but it does not prove that the agent is safe or reliable in every situation.
+
+---
+
+## 21. Agent Security in Production
+
+Security becomes especially important when agents can access business systems.
+
+### Common risks
+
+**1. Prompt Injection**
+
+Malicious content attempts to override agent instructions.
+
+**2. Data Leakage**
+
+Confidential information is exposed.
+
+**3. Excessive Permissions**
+
+The agent receives more access than required.
+
+**4. Unauthorized Actions**
+
+The agent performs operations without sufficient approval.
+
+**5. Insecure Tool Execution**
+
+External inputs are passed into unsafe functions.
+
+**6. Denial of Service**
+
+Repeated or excessive requests consume resources.
+
+### Security best practices
+
+1. Use least-privilege permissions.
+2. Authenticate users.
+3. Authorize every sensitive operation.
+4. Validate tool inputs.
+5. Keep secrets in a secure secrets manager.
+6. Restrict network and filesystem access.
+7. Set execution budgets.
+8. Monitor suspicious activity.
+9. Require approval for sensitive actions.
+10. Maintain audit logs.
+
+### Example permission model
+
+| Action | Permission |
+|---|---|
+| Read public documentation | Allowed |
+| Read authorized customer record | Authenticated access |
+| Update customer information | Additional authorization |
+| Delete customer account | Human approval |
+| Issue large refund | Human approval |
+
+---
+
+## 22. Agentic AI MLOps
+
+**MLOps** refers to practices and tools used to develop, deploy, monitor, and maintain machine learning systems.
+
+Agentic AI introduces additional operational requirements.
+
+Traditional MLOps often focuses on:
+
+- Model training.
+- Model evaluation.
+- Model deployment.
+- Model monitoring.
+- Data quality.
+
+Agentic AI MLOps also considers:
+
+- Prompt versioning.
+- Agent workflow versioning.
+- Tool reliability.
+- Agent evaluation.
+- LLM cost monitoring.
+- Trace analysis.
+- Security and governance.
+
+### Agentic AI lifecycle
+
+```text
+         DEVELOPMENT
+              |
+              v
+         EXPERIMENTATION
+              |
+              v
+          EVALUATION
+              |
+              v
+           TESTING
+              |
+              v
+          DEPLOYMENT
+              |
+              v
+          MONITORING
+              |
+              v
+         IMPROVEMENT
+              |
+              +------> DEVELOPMENT
+```
+
+### Useful tools
+
+| Area | Tools |
+|---|---|
+| Programming | Python |
+| Agent Framework | LangGraph |
+| API | FastAPI |
+| Containerization | Docker |
+| Database | PostgreSQL |
+| Vector Database | ChromaDB |
+| Experiment Tracking | MLflow |
+| LLM Observability | LangSmith, Langfuse |
+| CI/CD | GitHub Actions |
+| Cloud | AWS, GCP, Azure |
+
+---
+
+## 23. Enterprise Agent Architecture
+
+An enterprise AI agent must integrate with existing business systems while respecting security, reliability, and governance requirements.
+
+### Example: Enterprise Knowledge Assistant
+
+**Objective:** Help employees find answers from internal company documents.
+
+### Architecture
+
+```text
+                  EMPLOYEE
+                     |
+                     v
+                 WEB APP
+                     |
+                     v
+                  FASTAPI
+                     |
+                     v
+             AUTHENTICATION
+                     |
+                     v
+                LANGGRAPH
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       ROUTER     MEMORY     RETRIEVER
+          |          |          |
+          |          |          v
+          |          |      VECTOR DB
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+                 LLM MODEL
+                     |
+                     v
+               ANSWER REVIEW
+                     |
+                     v
+                FINAL ANSWER
+                     |
+                     v
+               OBSERVABILITY
+```
+
+### Suggested technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Streamlit or React |
+| Backend | FastAPI |
+| Agent Workflow | LangGraph |
+| LLM | GPT, Claude, Gemini, or an appropriate open model |
+| Retrieval | LangChain |
+| Embeddings | Embedding model |
+| Vector Database | ChromaDB or another vector store |
+| Structured Database | PostgreSQL |
+| Integrations | MCP |
+| Deployment | Docker |
+| Monitoring | LangSmith or Langfuse |
+| CI/CD | GitHub Actions |
+
+---
+
+## 24. Mini Project – Production-Ready Enterprise AI Assistant
+
+### Project Objective
+
+Build an AI assistant that can answer employee questions using company documents and approved tools.
+
+### Expected Features
+
+1. Accept user questions.
+2. Authenticate users.
+3. Retrieve relevant documents.
+4. Use an LLM to generate answers.
+5. Provide source references.
+6. Call approved tools.
+7. Maintain conversation state.
+8. Support human approval for sensitive actions.
+9. Record traces and errors.
+10. Expose functionality through an API.
+
+### Suggested project structure
+
+```text
+enterprise-ai-assistant/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── agents/
+│   │   ├── assistant.py
+│   │   ├── supervisor.py
+│   │   └── reviewer.py
+│   │
+│   ├── graph/
+│   │   ├── workflow.py
+│   │   └── state.py
+│   │
+│   ├── tools/
+│   │   ├── search_tool.py
+│   │   ├── database_tool.py
+│   │   └── mcp_client.py
+│   │
+│   ├── rag/
+│   │   ├── ingestion.py
+│   │   ├── embeddings.py
+│   │   └── retriever.py
+│   │
+│   ├── database/
+│   │   └── connection.py
+│   │
+│   ├── monitoring/
+│   │   └── tracing.py
+│   │
+│   └── evaluation/
+│       └── evaluate.py
+│
+├── data/
+├── tests/
+├── requirements.txt
+├── Dockerfile
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+### Development roadmap
+
+**Phase 1 – Basic Application**
+
+- Build FastAPI endpoints.
+- Connect an LLM.
+- Accept user questions.
+
+**Phase 2 – RAG Integration**
+
+- Load company documents.
+- Generate embeddings.
+- Store vectors.
+- Retrieve relevant information.
+
+**Phase 3 – Agent Workflow**
+
+- Create LangGraph nodes.
+- Add routing.
+- Add memory.
+- Add conditional execution.
+
+**Phase 4 – MCP Integration**
+
+- Create or connect an MCP server.
+- Discover available tools.
+- Integrate approved tools.
+
+**Phase 5 – Production Engineering**
+
+- Add authentication.
+- Add error handling.
+- Add Docker.
+- Add monitoring.
+- Add testing and evaluation.
+
+**Phase 6 – Deployment**
+
+- Deploy to a cloud environment.
+- Configure secrets.
+- Set resource limits.
+- Monitor application performance.
+
+---
+
+## 25. Interview Questions and Answers
+
+### Q1. What makes an AI agent production-ready?
+
+A production-ready agent has reliable execution, secure tool access, persistent state where required, error handling, monitoring, evaluation, and scalable deployment.
+
+### Q2. What is LangGraph checkpointing?
+
+Checkpointing saves workflow state at execution points so a graph can resume or recover according to its persistence configuration.
+
+### Q3. What is conditional routing?
+
+Conditional routing selects the next workflow node based on the current state or a decision function.
+
+### Q4. What is durable execution?
+
+Durable execution is the ability to preserve progress and recover from interruptions or failures.
+
+### Q5. What is MCP?
+
+Model Context Protocol is an open protocol that standardizes how AI applications connect to external tools, resources, and prompts.
+
+### Q6. What is the difference between an MCP client and server?
+
+The MCP client connects to an MCP server and communicates with it. The MCP server exposes capabilities such as tools, resources, and prompts.
+
+### Q7. What is an MCP host?
+
+The MCP host is the AI application that manages MCP clients and their connections to servers.
+
+### Q8. What is the difference between MCP tools and resources?
+
+Tools provide executable actions, while resources expose information or content to the AI application.
+
+### Q9. Does MCP replace REST APIs?
+
+No. MCP standardizes AI application integration. An MCP server can use REST APIs internally to communicate with external systems.
+
+### Q10. What is agent orchestration?
+
+Agent orchestration coordinates multiple agents or workflow components to accomplish a larger task.
+
+### Q11. What is a supervisor agent?
+
+A supervisor agent manages specialized agents, assigns tasks, and collects their results.
+
+### Q12. What is asynchronous execution?
+
+Asynchronous execution allows an application to perform operations without blocking the entire application while waiting for each operation to finish.
+
+### Q13. What is Docker?
+
+Docker is a platform for packaging and running applications in containers.
+
+### Q14. What is observability?
+
+Observability helps developers understand application behavior using logs, metrics, and traces.
+
+### Q15. What is the difference between logs, metrics, and traces?
+
+Logs record events, metrics measure performance, and traces show the execution path of requests across components.
+
+### Q16. What is Agentic AI MLOps?
+
+Agentic AI MLOps applies operational practices to agent systems, including workflow versioning, evaluation, deployment, monitoring, cost control, and security.
+
+### Q17. How can we reduce AI agent costs?
+
+Use appropriate models, optimize prompts, reduce unnecessary tool calls, cache results, limit context size, and monitor token usage.
+
+### Q18. Why is idempotency important in agent workflows?
+
+It prevents retries from unintentionally repeating actions such as duplicate payments or repeated record creation.
+
+### Q19. How do you secure an AI agent?
+
+Use authentication, least-privilege access, tool validation, secrets management, execution limits, audit logging, and human approval for sensitive operations.
+
+### Q20. What is the difference between a basic agent and an enterprise agent?
+
+A basic agent performs simple tasks, whereas an enterprise agent integrates with business systems and includes reliability, security, monitoring, governance, and deployment controls.
+
+---
+
+## 26. Practical Exercises
+
+### Exercise 1: Conditional Routing
+
+Build a LangGraph workflow with:
+
+- Input Node
+- Processing Node
+- Review Node
+- Final Node
+
+Add conditional routing based on the review result.
+
+### Exercise 2: Checkpointing
+
+Create a LangGraph application with an in-memory checkpointer.
+
+Test whether the workflow can retrieve its saved state using the same thread identifier.
+
+Then explore persistent checkpoint storage.
+
+### Exercise 3: MCP Server
+
+Create an MCP server with three tools:
+
+- Addition
+- Multiplication
+- Division
+
+Connect to it using an MCP client and invoke the tools.
+
+### Exercise 4: FastAPI Agent
+
+Build an API that accepts a user question and returns an agent response.
+
+Add Pydantic validation and error handling.
+
+### Exercise 5: Docker Deployment
+
+Package the FastAPI application using Docker.
+
+Build the image and run the container locally.
+
+### Exercise 6: Observability
+
+Add structured logging to the agent.
+
+Record:
+
+- Request ID
+- Agent execution time
+- Tool name
+- Tool status
+- Error details
+
+Avoid logging secrets or unnecessary personal information.
+
+### Exercise 7: Agent Evaluation
+
+Test the application using 30 different questions.
+
+Measure:
+
+- Task success rate
+- Average response time
+- Tool execution success
+- Cost per task
+- Incorrect response rate
+
+### Exercise 8: Production Security
+
+Add authorization checks to your tools.
+
+Make sure users cannot execute operations outside their permissions.
+
+---
+
+## 27. Important Concepts to Remember
+
+| Concept | Key Idea |
+|---|---|
+| Production Agent | Reliable agent for real-world use |
+| LangGraph | Stateful agent workflow framework |
+| Conditional Routing | Dynamic workflow navigation |
+| Checkpointing | Saving workflow state |
+| Durable Execution | Recovering from interruptions |
+| Orchestration | Coordinating agents |
+| Supervisor Agent | Assigning tasks to agents |
+| MCP | Standardized AI integration protocol |
+| MCP Host | Application managing MCP connections |
+| MCP Client | Connects to MCP servers |
+| MCP Server | Exposes tools, resources, and prompts |
+| FastAPI | Python API framework |
+| Async Execution | Non-blocking asynchronous operations |
+| Docker | Containerization |
+| Observability | Logs, metrics, and traces |
+| Agentic AI MLOps | Operational management of agent systems |
+
+---
+
+## 28. Day 36 Learning Checklist
+
+- [ ] Understand production-ready AI agents.
+- [ ] Learn advanced LangGraph architecture.
+- [ ] Implement conditional routing.
+- [ ] Understand persistence and checkpointing.
+- [ ] Learn durable execution and retries.
+- [ ] Understand multi-agent orchestration.
+- [ ] Learn MCP architecture.
+- [ ] Understand MCP host, client, and server.
+- [ ] Build a simple MCP server.
+- [ ] Connect an MCP client.
+- [ ] Build an agent API with FastAPI.
+- [ ] Understand asynchronous execution.
+- [ ] Deploy an application using Docker.
+- [ ] Learn logs, metrics, and traces.
+- [ ] Understand LangSmith and Langfuse.
+- [ ] Learn agent evaluation and cost optimization.
+- [ ] Understand production security.
+- [ ] Complete the enterprise AI assistant mini project.
+
+---
+
+## 29. Key Takeaways
+
+1. Production-ready AI agents require more than an LLM and a few tools.
+2. LangGraph supports complex, stateful workflows.
+3. Checkpointing helps preserve workflow progress.
+4. Durable execution improves recovery from failures.
+5. Multi-agent orchestration coordinates specialized agents.
+6. MCP standardizes connections between AI applications and external capabilities.
+7. FastAPI makes agent functionality accessible through APIs.
+8. Docker helps package applications for deployment.
+9. Observability helps diagnose agent behavior.
+10. Evaluation measures agent quality and reliability.
+11. MLOps practices help maintain agent systems over time.
+12. Security, authorization, and human oversight are essential for enterprise applications.
+
+---
+
+## 30. Next Day – Day 37
+
+**Topic: Advanced Retrieval-Augmented Generation (RAG) – Hybrid Search, Reranking, Query Transformation, GraphRAG, Knowledge Graphs and RAG Evaluation**
+
+Topics to cover:
+
+1. Advanced RAG Architecture
+2. Traditional RAG vs Advanced RAG
+3. Document Ingestion Pipelines
+4. Advanced Document Chunking
+5. Semantic Chunking
+6. Hybrid Search
+7. Dense Retrieval and Sparse Retrieval
+8. BM25 and Vector Search
+9. Reciprocal Rank Fusion (RRF)
+10. Cross-Encoder Reranking
+11. Query Expansion and Query Rewriting
+12. Multi-Query Retrieval
+13. Contextual Retrieval
+14. Parent-Child Document Retrieval
+15. Metadata Filtering
+16. GraphRAG
+17. Knowledge Graph Construction
+18. Entity and Relationship Extraction
+19. Graph-Based Retrieval
+20. RAG Evaluation with RAGAS
+21. Retrieval Precision and Recall
+22. Faithfulness and Answer Relevance
+23. Advanced RAG Security
+24. Practical Enterprise RAG Project
+25. Interview Questions and Practical Exercises
+
+**Goal:** Learn how to build accurate, scalable, and production-ready RAG systems that retrieve relevant information from large document collections and generate reliable, grounded answers.
