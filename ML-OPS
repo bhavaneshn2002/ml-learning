@@ -44032,6 +44032,9 @@ Topics to cover:
 21. Fine-Tuning Evaluation
 22. Catastrophic Forgetting
 23. Overfitting and Generalization
+24. Fine-Tuning vs RAG Decision-Making
+25. Practical LLM Fine-Tuning Project
+26. Interview Questions and Practical Exercises
 
 
 **Goal:** Learn how to customize pretrained LLMs using high-quality datasets and parameter-efficient techniques, and understand how to evaluate and deploy fine-tuned models for real-world AI applications.
