@@ -41872,4 +41872,2168 @@ Goal: Learn how to build accurate, scalable, and production-ready RAG systems th
 
 
 
-Day 37 – Advanced Retrieval-Augmented Generation (RAG): Hybrid Search, Reranking, Query Transformation, GraphRAG, Knowledge Graphs and RAG Evaluation
+Day 37 – Advanced Retrieval-Augmented Generation (RAG): Hybrid Search, Reranking, Query Transformation, GraphRAG, Knowledge Graphs and RAG Evaluation.
+
+
+
+
+# Day 37 – Advanced Retrieval-Augmented Generation (RAG): Hybrid Search, Reranking, Query Transformation, GraphRAG, Knowledge Graphs and RAG Evaluation
+
+## 1. What is Advanced RAG?
+
+**Retrieval-Augmented Generation (RAG)** is an approach that combines information retrieval with Large Language Models (LLMs).
+
+Instead of relying only on the knowledge stored in an LLM's parameters, a RAG application retrieves relevant information from external sources and provides that information as context to the model.
+
+**Advanced RAG** improves the traditional RAG pipeline through techniques such as:
+
+- Better document chunking.
+- Hybrid search.
+- Query rewriting.
+- Metadata filtering.
+- Reranking.
+- Contextual retrieval.
+- Graph-based retrieval.
+- Retrieval evaluation.
+
+### Example
+
+Suppose an employee asks:
+
+"What is our company's parental leave policy?"
+
+A traditional LLM might generate a general answer based on its training data.
+
+A RAG application:
+
+1. Receives the question.
+2. Searches company policy documents.
+3. Retrieves relevant sections.
+4. Passes those sections to an LLM.
+5. Generates an answer grounded in the retrieved information.
+6. Provides references to the source documents.
+
+The goal is to make answers more relevant, accurate, and traceable.
+
+---
+
+## 2. Traditional RAG vs Advanced RAG
+
+Traditional RAG typically follows a straightforward retrieval pipeline.
+
+Advanced RAG introduces additional techniques to improve retrieval and answer quality.
+
+| Feature | Traditional RAG | Advanced RAG |
+|---|---|---|
+| Chunking | Fixed-size | Semantic and hierarchical |
+| Retrieval | Usually vector search | Hybrid and multi-stage |
+| Query processing | Original query | Rewriting and expansion |
+| Ranking | Similarity ranking | Reranking |
+| Context | Retrieved chunks | Filtered and optimized context |
+| Evaluation | Basic testing | Retrieval and generation metrics |
+| Knowledge structure | Mostly documents | Documents and knowledge graphs |
+
+### Traditional RAG architecture
+
+```text
+User Question
+     |
+     v
+Embedding Model
+     |
+     v
+Vector Database
+     |
+     v
+Retrieve Documents
+     |
+     v
+LLM
+     |
+     v
+Final Answer
+```
+
+### Advanced RAG architecture
+
+```text
+                 USER QUESTION
+                       |
+                       v
+                QUERY PROCESSING
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+        QUERY REWRITING     METADATA FILTER
+              |                 |
+              +--------+--------+
+                       |
+                       v
+                 HYBRID SEARCH
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+          VECTOR SEARCH      BM25 SEARCH
+              |                 |
+              +--------+--------+
+                       |
+                       v
+                  RANK FUSION
+                       |
+                       v
+                    RERANK
+                       |
+                       v
+               CONTEXT SELECTION
+                       |
+                       v
+                      LLM
+                       |
+                       v
+                GROUNDED ANSWER
+                       |
+                       v
+                  EVALUATION
+```
+
+---
+
+## 3. Understanding the RAG Pipeline
+
+A complete RAG system generally has two major workflows.
+
+### A. Indexing Pipeline
+
+The indexing pipeline prepares documents for retrieval.
+
+Steps:
+
+1. Collect documents.
+2. Extract text.
+3. Clean the text.
+4. Split documents into chunks.
+5. Generate embeddings.
+6. Store embeddings and metadata.
+7. Make documents searchable.
+
+```text
+Documents
+    |
+    v
+Document Loading
+    |
+    v
+Text Extraction
+    |
+    v
+Cleaning
+    |
+    v
+Chunking
+    |
+    v
+Embedding Generation
+    |
+    v
+Vector Database
+```
+
+### B. Query Pipeline
+
+The query pipeline retrieves relevant information and generates an answer.
+
+Steps:
+
+1. Receive a question.
+2. Process the query.
+3. Generate a query embedding.
+4. Search the database.
+5. Retrieve relevant chunks.
+6. Rerank the results.
+7. Construct the context.
+8. Generate an answer.
+
+```text
+User Question
+     |
+     v
+Query Processing
+     |
+     v
+Retrieval
+     |
+     v
+Reranking
+     |
+     v
+Context Construction
+     |
+     v
+LLM Generation
+     |
+     v
+Final Answer
+```
+
+---
+
+## 4. Advanced Document Chunking
+
+Document chunking is the process of dividing large documents into smaller sections.
+
+Chunking is important because embedding models and LLMs have input limitations, and retrieval works better when documents are divided into meaningful units.
+
+### 4.1 Fixed-Size Chunking
+
+Divides documents according to a predefined number of characters or tokens.
+
+Example:
+
+```text
+Document:
+"Machine Learning is a branch of AI..."
+
+Chunk 1: First 500 tokens
+Chunk 2: Next 500 tokens
+Chunk 3: Next 500 tokens
+```
+
+Advantages:
+
+- Simple to implement.
+- Predictable chunk sizes.
+- Fast processing.
+
+Disadvantages:
+
+- May split sentences.
+- May separate related information.
+- May lose document structure.
+
+### 4.2 Overlapping Chunking
+
+Creates chunks with shared content.
+
+Example:
+
+```text
+Chunk 1: Tokens 1–500
+Chunk 2: Tokens 400–900
+Chunk 3: Tokens 800–1300
+```
+
+The overlapping sections help preserve context between chunks.
+
+### 4.3 Semantic Chunking
+
+Divides documents based on meaning rather than only character or token count.
+
+Example:
+
+A document about Machine Learning might be divided into:
+
+- Introduction to Machine Learning.
+- Supervised Learning.
+- Unsupervised Learning.
+- Model Evaluation.
+
+This helps keep related information together.
+
+### 4.4 Recursive Character Chunking
+
+Attempts to split text using increasingly smaller separators.
+
+For example:
+
+1. Paragraphs.
+2. Lines.
+3. Sentences.
+4. Words.
+5. Characters.
+
+It tries to preserve meaningful boundaries while meeting the chunk-size requirement.
+
+### 4.5 Hierarchical Chunking
+
+Organizes information into multiple levels.
+
+Example:
+
+```text
+Document
+   |
+   +-- Chapter 1
+   |      |
+   |      +-- Section 1.1
+   |      +-- Section 1.2
+   |
+   +-- Chapter 2
+          |
+          +-- Section 2.1
+          +-- Section 2.2
+```
+
+### Chunking comparison
+
+| Technique | Main Benefit |
+|---|---|
+| Fixed-size | Simple implementation |
+| Overlapping | Preserves nearby context |
+| Semantic | Keeps related concepts together |
+| Recursive | Respects document boundaries |
+| Hierarchical | Supports broader context retrieval |
+
+### Python example using LangChain
+
+Installation:
+
+```bash
+pip install -U langchain-text-splitters
+```
+
+Implementation:
+
+```python
+from langchain_text_splitters import (
+    RecursiveCharacterTextSplitter
+)
+
+text = """
+Machine Learning is a branch of Artificial Intelligence.
+
+Supervised Learning uses labeled datasets.
+
+Unsupervised Learning identifies patterns
+in unlabeled datasets.
+
+Deep Learning uses neural networks with
+multiple layers.
+"""
+
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=150,
+    chunk_overlap=30
+)
+
+chunks = splitter.split_text(text)
+
+for index, chunk in enumerate(chunks):
+
+    print(f"\nChunk {index + 1}")
+    print(chunk)
+```
+
+### Important parameters
+
+- `chunk_size`: Maximum target chunk size.
+- `chunk_overlap`: Shared content between adjacent chunks.
+- `separators`: Boundaries used when splitting.
+
+Chunk sizes should be selected based on the document type, embedding model, retrieval requirements, and downstream LLM context window.
+
+---
+
+## 5. What Are Embeddings in RAG?
+
+An embedding is a numerical representation of text, images, or other data.
+
+Embedding models convert text into vectors that capture semantic information.
+
+### Example
+
+Consider these sentences:
+
+- "I want to learn Machine Learning."
+- "I am interested in studying ML."
+
+Although the words differ, their meanings are similar.
+
+An embedding model can represent them as vectors that are relatively close in the embedding space.
+
+### Example
+
+```text
+Sentence A
+     |
+     v
+Embedding Model
+     |
+     v
+[0.21, 0.45, 0.12, 0.87, ...]
+
+Sentence B
+     |
+     v
+Embedding Model
+     |
+     v
+[0.22, 0.44, 0.15, 0.85, ...]
+```
+
+These are illustrative vectors, not actual model outputs.
+
+### Why are embeddings important?
+
+- Semantic search.
+- Document retrieval.
+- Similarity matching.
+- Clustering.
+- Recommendation systems.
+- RAG applications.
+
+### Common embedding models
+
+- OpenAI embedding models.
+- Sentence Transformers.
+- BGE embeddings.
+- E5 embeddings.
+- Cohere Embed models.
+
+### Important considerations
+
+The query and indexed documents must use compatible embedding spaces.
+
+When changing the embedding model, you generally need to regenerate the document embeddings.
+
+---
+
+## 6. Dense Retrieval vs Sparse Retrieval
+
+There are two important retrieval approaches.
+
+### 6.1 Dense Retrieval
+
+Dense retrieval uses vector embeddings to search for semantically similar content.
+
+Example:
+
+Query:
+
+"How can I improve my model's accuracy?"
+
+A dense retriever might identify documents containing:
+
+- Model optimization.
+- Hyperparameter tuning.
+- Feature engineering.
+- Validation strategies.
+
+Even if the exact query words do not appear in the documents.
+
+### 6.2 Sparse Retrieval
+
+Sparse retrieval uses word-based representations and matching techniques.
+
+A common method is BM25.
+
+Example:
+
+Query:
+
+"PostgreSQL connection error"
+
+A sparse retriever can prioritize documents containing those exact terms.
+
+### Comparison
+
+| Feature | Dense Retrieval | Sparse Retrieval |
+|---|---|---|
+| Representation | Dense vectors | Sparse term vectors |
+| Search | Semantic similarity | Term relevance |
+| Exact keyword matching | Not guaranteed | Strong |
+| Synonym handling | Often better | Usually limited |
+| Typical technique | Embedding search | BM25 |
+| Best use | Conceptual queries | Exact terms and identifiers |
+
+### When should we use each?
+
+Dense retrieval is useful when meaning matters more than exact wording.
+
+Sparse retrieval is useful when exact keywords, product codes, error messages, or technical terms matter.
+
+Combining both often produces stronger retrieval results.
+
+---
+
+## 7. What is BM25?
+
+**BM25 (Best Matching 25)** is a ranking algorithm used in information retrieval.
+
+It estimates how relevant a document is to a search query based on term frequency, document length, and the rarity of query terms.
+
+### Important concepts
+
+**1. Term Frequency (TF)**
+
+Measures how frequently a query term appears in a document.
+
+**2. Inverse Document Frequency (IDF)**
+
+Gives more importance to terms that are relatively rare across the document collection.
+
+**3. Document Length**
+
+Adjusts relevance scores based on document length.
+
+### Example
+
+Suppose we search for:
+
+"Machine Learning Engineer"
+
+The search engine compares documents based on how well they match those terms.
+
+A document discussing Machine Learning Engineer responsibilities may rank higher than a document about unrelated software topics.
+
+### BM25 Python example
+
+Installation:
+
+```bash
+pip install rank-bm25
+```
+
+Implementation:
+
+```python
+from rank_bm25 import BM25Okapi
+
+documents = [
+    "Machine Learning uses data to train predictive models",
+    "Deep Learning uses neural networks",
+    "Python is widely used in Data Science",
+    "PostgreSQL is a relational database"
+]
+
+tokenized_documents = [
+    document.lower().split()
+    for document in documents
+]
+
+bm25 = BM25Okapi(tokenized_documents)
+
+query = "Machine Learning models"
+
+tokenized_query = query.lower().split()
+
+scores = bm25.get_scores(tokenized_query)
+
+ranked_results = sorted(
+    zip(documents, scores),
+    key=lambda item: item[1],
+    reverse=True
+)
+
+for document, score in ranked_results:
+
+    print(f"{score:.3f}: {document}")
+```
+
+This example uses simple whitespace tokenization. Production retrieval should use appropriate tokenization and text normalization for the language and domain.
+
+---
+
+## 8. What is Hybrid Search?
+
+Hybrid search combines dense retrieval and sparse retrieval.
+
+It uses both semantic similarity and keyword relevance.
+
+### Why is hybrid search useful?
+
+Suppose a user asks:
+
+"What is the error code PSQL-28000?"
+
+A dense retriever may find conceptually related database authentication documents.
+
+A sparse retriever can prioritize documents containing the exact error code.
+
+Combining both improves the chance of retrieving the correct document.
+
+### Hybrid search architecture
+
+```text
+              USER QUERY
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+     DENSE SEARCH       SPARSE SEARCH
+          |                 |
+          v                 v
+     Vector Results      BM25 Results
+          |                 |
+          +--------+--------+
+                   |
+                   v
+             SCORE FUSION
+                   |
+                   v
+             FINAL RESULTS
+```
+
+### Python conceptual example
+
+```python
+def hybrid_search(
+    vector_results,
+    keyword_results
+):
+
+    combined = {}
+
+    for document, score in vector_results:
+
+        combined[document] = (
+            combined.get(document, 0) + score
+        )
+
+    for document, score in keyword_results:
+
+        combined[document] = (
+            combined.get(document, 0) + score
+        )
+
+    return sorted(
+        combined.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )
+```
+
+This is a simple score-combination demonstration. Real systems need score normalization or rank-based fusion because dense and sparse scores may have different scales.
+
+---
+
+## 9. Reciprocal Rank Fusion (RRF)
+
+**Reciprocal Rank Fusion (RRF)** combines multiple ranked result lists into one ranking.
+
+It is useful in hybrid search because vector search and keyword search may return different ranking orders.
+
+### Formula
+
+\[
+RRF(d)=\sum_{r \in R}
+\frac{1}{k+rank_r(d)}
+\]
+
+Where:
+
+- \(d\) = document.
+- \(R\) = collection of ranked result lists.
+- \(k\) = smoothing constant.
+- \(rank_r(d)\) = position of document \(d\) in result list \(r\).
+
+### Example
+
+Suppose two search systems return:
+
+**Vector Search**
+
+```text
+1. Document A
+2. Document B
+3. Document C
+```
+
+**BM25 Search**
+
+```text
+1. Document B
+2. Document C
+3. Document A
+```
+
+RRF combines their rankings.
+
+The document that performs consistently across both lists can receive a strong combined score.
+
+### Python implementation
+
+```python
+def reciprocal_rank_fusion(
+    ranked_lists,
+    k=60
+):
+
+    scores = {}
+
+    for ranked_list in ranked_lists:
+
+        for rank, document in enumerate(
+            ranked_list,
+            start=1
+        ):
+
+            scores[document] = (
+                scores.get(document, 0)
+                + 1 / (k + rank)
+            )
+
+    return sorted(
+        scores.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )
+
+
+vector_results = [
+    "Document A",
+    "Document B",
+    "Document C"
+]
+
+bm25_results = [
+    "Document B",
+    "Document C",
+    "Document A"
+]
+
+results = reciprocal_rank_fusion(
+    [vector_results, bm25_results]
+)
+
+for document, score in results:
+
+    print(document, round(score, 4))
+```
+
+### Why RRF?
+
+- Combines different retrieval systems.
+- Does not require scores to share the same scale.
+- Works well with ranked lists.
+- Is relatively simple to implement.
+
+---
+
+## 10. What is Reranking?
+
+Retrieval may return many documents, but not every retrieved document is equally relevant.
+
+**Reranking** is the process of evaluating retrieved documents again and sorting them according to their relevance to the query.
+
+### Retrieval vs Reranking
+
+**Retrieval:**
+
+Finds a broad set of potentially relevant documents.
+
+**Reranking:**
+
+Selects the most relevant documents from those candidates.
+
+### Architecture
+
+```text
+              USER QUERY
+                   |
+                   v
+               RETRIEVAL
+                   |
+                   v
+            TOP 50 DOCUMENTS
+                   |
+                   v
+              RERANKER
+                   |
+                   v
+            TOP 5 DOCUMENTS
+                   |
+                   v
+                  LLM
+                   |
+                   v
+              FINAL ANSWER
+```
+
+### Types of reranking
+
+**1. Cross-Encoder Reranking**
+
+A model evaluates a query and a document together.
+
+**2. LLM-Based Reranking**
+
+An LLM evaluates which documents best answer the query.
+
+**3. Learning-to-Rank**
+
+A ranking model learns from relevance judgments or interaction data.
+
+### Bi-Encoder vs Cross-Encoder
+
+| Feature | Bi-Encoder | Cross-Encoder |
+|---|---|---|
+| Encoding | Query and document separately | Query and document together |
+| Speed | Usually faster | Usually slower |
+| Retrieval | Good for large collections | Usually used on candidates |
+| Relevance scoring | Vector similarity | Joint relevance score |
+
+### Python example using Sentence Transformers
+
+Installation:
+
+```bash
+pip install -U sentence-transformers
+```
+
+Implementation:
+
+```python
+from sentence_transformers import CrossEncoder
+
+model = CrossEncoder(
+    "cross-encoder/ms-marco-MiniLM-L-6-v2"
+)
+
+query = "What is Machine Learning?"
+
+documents = [
+    "Machine Learning is a branch of AI.",
+    "Python is a programming language.",
+    "Deep Learning uses neural networks.",
+    "PostgreSQL is a database system."
+]
+
+pairs = [
+    (query, document)
+    for document in documents
+]
+
+scores = model.predict(pairs)
+
+ranked_results = sorted(
+    zip(documents, scores),
+    key=lambda item: item[1],
+    reverse=True
+)
+
+for document, score in ranked_results:
+
+    print(round(float(score), 4), document)
+```
+
+The model scores are relevance scores, not calibrated probabilities.
+
+---
+
+## 11. Query Transformation
+
+Sometimes the user's original question is not suitable for effective retrieval.
+
+Query transformation changes the question before searching.
+
+### Common techniques
+
+1. Query rewriting.
+2. Query expansion.
+3. Multi-query retrieval.
+4. Query decomposition.
+5. Hypothetical document embeddings.
+
+### 11.1 Query Rewriting
+
+Converts a question into a clearer search query.
+
+Example:
+
+Original:
+
+"How do I make it faster?"
+
+Rewritten:
+
+"How can I reduce inference latency in a deployed Machine Learning model?"
+
+The rewritten query provides more context.
+
+### 11.2 Query Expansion
+
+Adds related terms to improve search coverage.
+
+Example:
+
+Original:
+
+"RAG evaluation"
+
+Expanded:
+
+"RAG evaluation, retrieval quality, faithfulness, context relevance, answer correctness"
+
+### 11.3 Multi-Query Retrieval
+
+Generates several alternative queries for the same question.
+
+Example:
+
+Original:
+
+"What is Agentic RAG?"
+
+Alternative queries:
+
+- How does Agentic RAG work?
+- What is the architecture of Agentic RAG?
+- How do AI agents improve retrieval?
+- What is the difference between traditional RAG and Agentic RAG?
+
+The system searches using multiple queries and combines the results.
+
+### 11.4 Query Decomposition
+
+Breaks a complex question into smaller questions.
+
+Example:
+
+"Compare PostgreSQL and MongoDB for a scalable analytics application."
+
+Decomposition:
+
+1. What are PostgreSQL's capabilities?
+2. What are MongoDB's capabilities?
+3. How do they handle structured data?
+4. How do they scale?
+5. Which is suitable for the application?
+
+### 11.5 Hypothetical Document Embeddings (HyDE)
+
+HyDE generates a hypothetical answer or document from the query and uses its embedding for retrieval.
+
+The hypothetical text is not treated as verified evidence. The system still retrieves actual documents to ground the final answer.
+
+---
+
+## 12. Contextual Retrieval
+
+Contextual retrieval adds useful contextual information to document chunks before indexing them.
+
+### Problem
+
+Suppose a document contains:
+
+"Revenue increased by 15% during the year."
+
+This sentence may be difficult to understand without knowing:
+
+- Which company?
+- Which year?
+- Which business unit?
+- Which report?
+
+### Contextual approach
+
+The system adds relevant document-level context:
+
+"According to the company's 2025 annual financial report, its European business revenue increased by 15% during the year."
+
+The enriched chunk can be easier to retrieve accurately.
+
+### Architecture
+
+```text
+             ORIGINAL DOCUMENT
+                    |
+                    v
+             DOCUMENT CHUNKING
+                    |
+                    v
+             CHUNK CONTEXT
+                    |
+                    v
+            CONTEXT ENRICHMENT
+                    |
+                    v
+              EMBEDDINGS
+                    |
+                    v
+              VECTOR STORE
+```
+
+### Benefits
+
+- Improves retrieval context.
+- Helps interpret isolated chunks.
+- Supports complex documents.
+- Reduces ambiguity.
+
+### Limitation
+
+Context enrichment can introduce incorrect information if the generated context is inaccurate. Preserve the original source and validate enriched metadata.
+
+---
+
+## 13. Parent-Child Document Retrieval
+
+Parent-child retrieval uses smaller chunks for searching and larger sections for answering.
+
+### Why?
+
+Small chunks often improve retrieval precision.
+
+However, a very small chunk may not contain enough information to answer a question.
+
+### Example
+
+```text
+Parent Document
+      |
+      +-- Child Chunk 1
+      |
+      +-- Child Chunk 2
+      |
+      +-- Child Chunk 3
+```
+
+The system searches the child chunks.
+
+When a relevant child is found, it retrieves the corresponding parent section for more context.
+
+### Benefits
+
+- Precise retrieval.
+- Better context.
+- Preserves document relationships.
+- Useful for lengthy documents.
+
+### Example use cases
+
+- Legal documents.
+- Technical documentation.
+- Research papers.
+- Company policies.
+- Financial reports.
+
+---
+
+## 14. Metadata Filtering
+
+Metadata filtering narrows retrieval results based on document properties.
+
+### Example metadata
+
+```python
+document_metadata = {
+    "department": "Finance",
+    "year": 2026,
+    "document_type": "Annual Report",
+    "access_level": "Internal"
+}
+```
+
+A user asks:
+
+"Show me the Finance annual reports from 2026."
+
+The system can filter documents using:
+
+- Department = Finance.
+- Year = 2026.
+- Document type = Annual Report.
+
+### Why is metadata filtering useful?
+
+- Improves retrieval relevance.
+- Reduces unnecessary results.
+- Supports access restrictions.
+- Enables document-specific search.
+
+### Important security point
+
+Metadata filtering is not a replacement for authorization.
+
+A production application must enforce access control on the server side. Never trust a user-supplied filter as proof that the user is permitted to access a document.
+
+---
+
+## 15. What is GraphRAG?
+
+**GraphRAG** is a retrieval approach that uses knowledge graphs to represent entities and their relationships.
+
+Traditional vector RAG focuses on retrieving semantically similar text chunks.
+
+GraphRAG can retrieve structured relationships between entities and use them to answer questions that require connecting information across documents.
+
+### Example
+
+Suppose a company has information about:
+
+- Employees.
+- Departments.
+- Projects.
+- Managers.
+- Technologies.
+
+A knowledge graph might represent:
+
+```text
+Employee A
+    |
+    | works in
+    v
+AI Department
+    |
+    | manages
+    v
+Project X
+    |
+    | uses
+    v
+Python
+```
+
+The system can use these relationships to answer questions such as:
+
+"Which projects in the AI department use Python?"
+
+### Why GraphRAG?
+
+It can help with:
+
+- Multi-hop questions.
+- Relationship-based retrieval.
+- Entity-centric search.
+- Complex document collections.
+- Connecting information across documents.
+
+### Traditional RAG vs GraphRAG
+
+| Feature | Traditional RAG | GraphRAG |
+|---|---|---|
+| Main representation | Text chunks and vectors | Entities and relationships |
+| Retrieval | Similarity search | Graph and/or vector retrieval |
+| Relationship reasoning | Limited | Explicit graph relationships |
+| Multi-hop questions | Can be difficult | Often better suited |
+| Implementation | Relatively simple | More complex |
+
+GraphRAG is not automatically better for every task. For simple factual questions, traditional RAG may be faster and less expensive.
+
+---
+
+## 16. Knowledge Graphs
+
+A **Knowledge Graph** represents information through entities and relationships.
+
+It commonly uses three components:
+
+1. Nodes.
+2. Edges.
+3. Properties.
+
+### Nodes
+
+Represent entities.
+
+Examples:
+
+- Person.
+- Company.
+- Product.
+- Department.
+- Technology.
+
+### Edges
+
+Represent relationships.
+
+Examples:
+
+- Works for.
+- Manages.
+- Uses.
+- Located in.
+- Developed by.
+
+### Properties
+
+Store additional information about nodes or relationships.
+
+### Example
+
+```text
+         Bhavanesh
+              |
+              | studies at
+              v
+            EPITA
+              |
+              | offers
+              v
+       AI Systems Program
+              |
+              | includes
+              v
+       Machine Learning
+```
+
+This is an illustrative graph structure.
+
+### Knowledge Graph representation
+
+```python
+knowledge_graph = {
+    "nodes": [
+        {
+            "id": "person_1",
+            "type": "Person",
+            "name": "Student A"
+        },
+        {
+            "id": "university_1",
+            "type": "University",
+            "name": "University A"
+        },
+        {
+            "id": "course_1",
+            "type": "Course",
+            "name": "Machine Learning"
+        }
+    ],
+
+    "edges": [
+        {
+            "source": "person_1",
+            "relation": "STUDIES_AT",
+            "target": "university_1"
+        },
+        {
+            "source": "university_1",
+            "relation": "OFFERS",
+            "target": "course_1"
+        }
+    ]
+}
+
+print(knowledge_graph)
+```
+
+This is a simple Python representation, not a full graph database.
+
+---
+
+## 17. Entity and Relationship Extraction
+
+To construct a knowledge graph from documents, we need to identify entities and relationships.
+
+### Example document
+
+"OpenAI develops AI models. Its models can be integrated into applications using APIs."
+
+### Extracted entities
+
+- OpenAI.
+- AI models.
+- Applications.
+- APIs.
+
+### Extracted relationships
+
+```text
+OpenAI
+  |
+  | develops
+  v
+AI Models
+
+AI Models
+  |
+  | integrated into
+  v
+Applications
+
+Applications
+  |
+  | use
+  v
+APIs
+```
+
+### Entity extraction
+
+Identifies names, organizations, places, products, and concepts.
+
+### Relationship extraction
+
+Identifies how entities are connected.
+
+### Python example using spaCy
+
+Installation:
+
+```bash
+pip install spacy
+python -m spacy download en_core_web_sm
+```
+
+Implementation:
+
+```python
+import spacy
+
+nlp = spacy.load("en_core_web_sm")
+
+text = """
+Microsoft develops software products.
+OpenAI develops AI models.
+"""
+
+doc = nlp(text)
+
+for entity in doc.ents:
+
+    print(
+        entity.text,
+        entity.label_
+    )
+```
+
+### Important note
+
+Named Entity Recognition (NER) identifies entities, but it does not automatically extract every meaningful relationship between them.
+
+Relationship extraction generally requires additional rules, models, or LLM-based processing followed by validation.
+
+---
+
+## 18. Graph-Based Retrieval
+
+Graph-based retrieval uses the relationships in a knowledge graph to identify relevant information.
+
+### Example question
+
+"Which technologies are used by projects managed by the AI department?"
+
+The system might:
+
+1. Identify the AI department.
+2. Find projects managed by that department.
+3. Find technologies connected to those projects.
+4. Return the related information.
+
+### Graph traversal
+
+```text
+AI Department
+      |
+      | manages
+      v
+   Project A
+      |
+      | uses
+      v
+    Python
+```
+
+### Common graph databases
+
+- Neo4j.
+- Amazon Neptune.
+- Memgraph.
+- ArangoDB.
+
+### Example Cypher query for Neo4j
+
+```cypher
+MATCH
+  (d:Department {name: "AI"})
+  -[:MANAGES]->
+  (p:Project)
+  -[:USES]->
+  (t:Technology)
+
+RETURN
+  p.name,
+  t.name;
+```
+
+This query retrieves technologies used by projects connected to the AI department through the specified relationships.
+
+---
+
+## 19. What is RAG Evaluation?
+
+Building a RAG application is not enough.
+
+We must measure whether the system retrieves the right documents and generates correct answers.
+
+RAG evaluation has two major areas:
+
+1. Retrieval evaluation.
+2. Generation evaluation.
+
+### Retrieval evaluation
+
+Measures whether the correct documents were retrieved.
+
+Important metrics:
+
+- Precision@K.
+- Recall@K.
+- Mean Reciprocal Rank (MRR).
+- Normalized Discounted Cumulative Gain (NDCG).
+
+### Generation evaluation
+
+Measures the quality of the generated answer.
+
+Important metrics:
+
+- Faithfulness.
+- Answer relevance.
+- Context relevance.
+- Answer correctness.
+
+---
+
+## 20. Precision@K and Recall@K
+
+### Precision@K
+
+Measures how many of the top K retrieved results are relevant.
+
+\[
+Precision@K =
+\frac{\text{Relevant Retrieved Documents}}
+{\text{Total Retrieved Documents}}
+\]
+
+Example:
+
+A system retrieves 10 documents.
+
+8 are relevant.
+
+\[
+Precision@10 = \frac{8}{10} = 0.8
+\]
+
+### Recall@K
+
+Measures how many of all relevant documents were retrieved in the top K results.
+
+\[
+Recall@K =
+\frac{\text{Relevant Retrieved Documents}}
+{\text{Total Relevant Documents}}
+\]
+
+Example:
+
+There are 20 relevant documents in the dataset.
+
+The system retrieves 10 documents, of which 8 are relevant.
+
+\[
+Recall@10 = \frac{8}{20} = 0.4
+\]
+
+### Comparison
+
+| Metric | Measures |
+|---|---|
+| Precision | Quality of retrieved results |
+| Recall | Coverage of relevant results |
+
+A system with high precision may retrieve very relevant results but miss some useful documents.
+
+A system with high recall may retrieve most useful documents but also include irrelevant ones.
+
+---
+
+## 21. Mean Reciprocal Rank (MRR)
+
+MRR evaluates how highly the first relevant result appears in a ranked list.
+
+### Formula
+
+\[
+MRR =
+\frac{1}{N}
+\sum_{i=1}^{N}
+\frac{1}{rank_i}
+\]
+
+Where:
+
+- N = Number of queries.
+- rank = Position of the first relevant result.
+
+### Example
+
+Suppose three queries produce:
+
+| Query | First Relevant Result |
+|---|---:|
+| Query 1 | Position 1 |
+| Query 2 | Position 2 |
+| Query 3 | Position 4 |
+
+\[
+MRR =
+\frac{1}{3}
+\left(
+1 + \frac{1}{2} + \frac{1}{4}
+\right)
+\]
+
+\[
+MRR \approx 0.583
+\]
+
+A higher MRR indicates that relevant results tend to appear earlier.
+
+---
+
+## 22. Faithfulness and Answer Relevance
+
+These metrics are especially important for RAG systems.
+
+### Faithfulness
+
+Measures whether the answer is supported by the retrieved context.
+
+Example:
+
+Retrieved context:
+
+"Python is a programming language."
+
+Answer:
+
+"Python is a programming language."
+
+This is supported by the context.
+
+If the answer introduces unsupported claims, faithfulness may be lower.
+
+### Answer Relevance
+
+Measures whether the generated answer addresses the user's question.
+
+Example:
+
+Question:
+
+"What is Machine Learning?"
+
+Relevant answer:
+
+"Machine Learning is a field of AI that enables systems to learn patterns from data."
+
+Irrelevant answer:
+
+"PostgreSQL is a relational database."
+
+### Context Relevance
+
+Measures whether the retrieved information is relevant to the question.
+
+### Important distinction
+
+A response can be relevant but factually wrong.
+
+It can also be factually correct in general but unsupported by the retrieved documents.
+
+That is why multiple evaluation dimensions are needed.
+
+---
+
+## 23. RAG Evaluation with RAGAS
+
+**RAGAS** is a framework for evaluating Retrieval-Augmented Generation applications.
+
+It provides metrics that help assess retrieval and answer quality.
+
+Common metric concepts include:
+
+- Faithfulness.
+- Answer Relevance.
+- Context Precision.
+- Context Recall.
+
+The exact metric names and APIs can vary by RAGAS version.
+
+### Installation
+
+```bash
+pip install ragas datasets
+```
+
+### Example evaluation dataset
+
+A basic RAG evaluation dataset can contain:
+
+```python
+data = {
+    "question": [
+        "What is Machine Learning?"
+    ],
+
+    "answer": [
+        "Machine Learning is a branch of AI."
+    ],
+
+    "contexts": [
+        [
+            "Machine Learning is a branch of AI "
+            "that enables systems to learn from data."
+        ]
+    ],
+
+    "ground_truth": [
+        "Machine Learning is a field of AI "
+        "that allows systems to learn patterns from data."
+    ]
+}
+```
+
+### Evaluation process
+
+```text
+Questions
+    |
+    v
+RAG Application
+    |
+    +------> Generated Answers
+    |
+    +------> Retrieved Contexts
+    |
+    v
+Evaluation Dataset
+    |
+    v
+RAGAS Metrics
+    |
+    v
+Evaluation Report
+```
+
+### Important considerations
+
+- Use representative test questions.
+- Include difficult and ambiguous questions.
+- Provide reliable reference answers where required.
+- Review evaluation results manually.
+- Do not treat automated scores as absolute truth.
+
+RAGAS APIs have changed across versions, so consult the documentation for your installed release before implementing the evaluator.
+
+---
+
+## 24. Advanced RAG Security
+
+RAG systems process external documents and user-provided content.
+
+This creates security risks.
+
+### Common risks
+
+**1. Prompt Injection**
+
+A retrieved document may contain malicious instructions.
+
+**2. Data Leakage**
+
+The system may retrieve confidential information that the user is not authorized to access.
+
+**3. Unauthorized Retrieval**
+
+A user may access documents belonging to another department.
+
+**4. Poisoned Documents**
+
+Malicious or inaccurate content may be inserted into the knowledge base.
+
+**5. Sensitive Information Exposure**
+
+Private data may appear in generated answers or logs.
+
+### Security best practices
+
+1. Authenticate users.
+2. Enforce document-level authorization.
+3. Validate uploaded documents.
+4. Treat retrieved content as untrusted data.
+5. Separate instructions from retrieved content.
+6. Protect API keys and credentials.
+7. Apply output filtering where appropriate.
+8. Log retrieval and access decisions.
+9. Monitor suspicious queries.
+10. Test prompt-injection scenarios.
+
+### Important principle
+
+Retrieving a document does not mean the user is authorized to see it.
+
+Authorization must be enforced before sensitive information is returned to the LLM.
+
+---
+
+## 25. Practical Project – Advanced Enterprise RAG Assistant
+
+### Project Objective
+
+Build an enterprise RAG application that can answer questions using company documents with advanced retrieval techniques.
+
+### Expected Features
+
+1. Upload PDF and text documents.
+2. Extract document content.
+3. Split documents into chunks.
+4. Generate embeddings.
+5. Store embeddings in a vector database.
+6. Implement BM25 search.
+7. Combine dense and sparse results.
+8. Apply reranking.
+9. Generate grounded answers.
+10. Provide source references.
+11. Evaluate retrieval and answer quality.
+12. Enforce document access permissions.
+
+### Proposed Architecture
+
+```text
+                USER
+                  |
+                  v
+             USER QUERY
+                  |
+                  v
+          QUERY TRANSFORMATION
+                  |
+                  v
+              HYBRID SEARCH
+                  |
+          +-------+-------+
+          |               |
+          v               v
+      VECTOR DB         BM25
+          |               |
+          +-------+-------+
+                  |
+                  v
+             RRF FUSION
+                  |
+                  v
+               RERANKER
+                  |
+                  v
+           CONTEXT SELECTION
+                  |
+                  v
+                 LLM
+                  |
+                  v
+           GROUNDED ANSWER
+                  |
+                  v
+               SOURCES
+```
+
+### Suggested Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming | Python |
+| LLM | OpenAI API or another supported model |
+| Embeddings | Sentence Transformers or an embedding API |
+| Framework | LangChain |
+| Vector Database | ChromaDB or FAISS |
+| Keyword Search | BM25 |
+| Reranking | Cross-Encoder |
+| Knowledge Graph | Neo4j |
+| Backend | FastAPI |
+| Frontend | Streamlit |
+| Evaluation | RAGAS |
+| Deployment | Docker |
+| Monitoring | Langfuse or LangSmith |
+
+### Suggested project structure
+
+```text
+advanced-rag-assistant/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── ingestion/
+│   │   ├── loader.py
+│   │   ├── cleaner.py
+│   │   └── chunker.py
+│   │
+│   ├── embeddings/
+│   │   └── embedding_model.py
+│   │
+│   ├── retrieval/
+│   │   ├── vector_search.py
+│   │   ├── bm25_search.py
+│   │   ├── hybrid_search.py
+│   │   └── reranker.py
+│   │
+│   ├── graph/
+│   │   ├── entity_extraction.py
+│   │   └── graph_retrieval.py
+│   │
+│   ├── rag/
+│   │   ├── pipeline.py
+│   │   └── prompts.py
+│   │
+│   ├── evaluation/
+│   │   ├── retrieval_metrics.py
+│   │   └── ragas_evaluation.py
+│   │
+│   └── security/
+│       └── access_control.py
+│
+├── data/
+├── tests/
+├── requirements.txt
+├── Dockerfile
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+### Development Roadmap
+
+**Phase 1 – Document Ingestion**
+
+- Load PDF files.
+- Extract text.
+- Clean content.
+- Create chunks.
+
+**Phase 2 – Embeddings and Vector Search**
+
+- Generate embeddings.
+- Store vectors.
+- Implement semantic retrieval.
+
+**Phase 3 – Hybrid Retrieval**
+
+- Implement BM25.
+- Combine dense and sparse search.
+- Apply RRF.
+
+**Phase 4 – Reranking**
+
+- Add a Cross-Encoder.
+- Rank retrieved documents.
+- Select the most relevant context.
+
+**Phase 5 – RAG Generation**
+
+- Connect an LLM.
+- Generate grounded answers.
+- Provide source references.
+
+**Phase 6 – Evaluation**
+
+- Create a test dataset.
+- Calculate Precision@K and Recall@K.
+- Evaluate faithfulness and answer relevance.
+
+**Phase 7 – Production Readiness**
+
+- Add authentication.
+- Enforce document permissions.
+- Add logging.
+- Deploy using Docker.
+
+---
+
+## 26. Interview Questions and Answers
+
+### Q1. What is Advanced RAG?
+
+Advanced RAG improves traditional retrieval-augmented generation through techniques such as query rewriting, hybrid retrieval, reranking, metadata filtering, and contextual retrieval.
+
+### Q2. What is the difference between dense and sparse retrieval?
+
+Dense retrieval uses embeddings to identify semantic similarity. Sparse retrieval uses keyword-based methods such as BM25 to identify matching terms.
+
+### Q3. What is hybrid search?
+
+Hybrid search combines dense vector retrieval and sparse keyword retrieval to improve search quality.
+
+### Q4. What is BM25?
+
+BM25 is a ranking algorithm that evaluates document relevance based on term frequency, inverse document frequency, and document length.
+
+### Q5. What is Reciprocal Rank Fusion?
+
+RRF combines multiple ranked result lists using reciprocal rank scores.
+
+### Q6. What is reranking?
+
+Reranking evaluates initially retrieved documents again and sorts them according to their relevance to the query.
+
+### Q7. What is a Cross-Encoder?
+
+A Cross-Encoder jointly processes a query and a document to produce a relevance score.
+
+### Q8. What is query rewriting?
+
+Query rewriting converts the user's original question into a clearer or more search-friendly query.
+
+### Q9. What is multi-query retrieval?
+
+Multi-query retrieval generates several alternative search queries and combines their results.
+
+### Q10. What is HyDE?
+
+Hypothetical Document Embeddings is a retrieval technique that generates hypothetical relevant text and uses its embedding to search for real supporting documents.
+
+### Q11. What is contextual retrieval?
+
+Contextual retrieval enriches document chunks with useful contextual information before indexing and retrieval.
+
+### Q12. What is parent-child retrieval?
+
+It searches smaller child chunks and retrieves their larger parent sections to provide more complete context.
+
+### Q13. What is GraphRAG?
+
+GraphRAG combines knowledge graphs with retrieval and generation to help answer questions involving relationships between entities.
+
+### Q14. What is a knowledge graph?
+
+A knowledge graph represents entities and their relationships using nodes, edges, and properties.
+
+### Q15. What is entity extraction?
+
+Entity extraction identifies important entities such as people, organizations, products, and locations from text.
+
+### Q16. What is relationship extraction?
+
+Relationship extraction identifies how entities are connected in a document.
+
+### Q17. What is Precision@K?
+
+Precision@K measures the proportion of relevant documents among the top K retrieved results.
+
+### Q18. What is Recall@K?
+
+Recall@K measures the proportion of all relevant documents retrieved among the top K results.
+
+### Q19. What is MRR?
+
+Mean Reciprocal Rank measures how highly the first relevant result appears across a set of queries.
+
+### Q20. What is faithfulness in RAG?
+
+Faithfulness measures whether a generated answer is supported by the retrieved context.
+
+### Q21. What is answer relevance?
+
+Answer relevance measures whether the generated response addresses the user's question.
+
+### Q22. What is RAGAS?
+
+RAGAS is a framework for evaluating RAG applications using metrics related to retrieval and generated answer quality.
+
+### Q23. Why is reranking important?
+
+Reranking improves the ordering of retrieved candidates so that the most relevant documents are more likely to be included in the final context.
+
+### Q24. Why is hybrid search useful?
+
+It combines semantic understanding with exact keyword matching, improving retrieval for different types of queries.
+
+### Q25. Is GraphRAG always better than traditional RAG?
+
+No. GraphRAG is useful for relationship-heavy and multi-hop questions, but traditional RAG is often simpler and more efficient for straightforward document retrieval.
+
+---
+
+## 27. Practical Exercises
+
+### Exercise 1 – Document Chunking
+
+Take a PDF document and implement:
+
+- Fixed-size chunking.
+- Overlapping chunking.
+- Recursive chunking.
+
+Compare the resulting chunks.
+
+### Exercise 2 – Dense Retrieval
+
+Generate embeddings for at least 20 text documents.
+
+Implement semantic search and retrieve the top five results for different queries.
+
+### Exercise 3 – BM25 Retrieval
+
+Create a document collection and implement BM25 search.
+
+Test exact keywords, technical terms, and error codes.
+
+### Exercise 4 – Hybrid Search
+
+Combine vector search and BM25.
+
+Compare retrieval quality against each individual method.
+
+### Exercise 5 – RRF
+
+Implement Reciprocal Rank Fusion.
+
+Combine two ranking lists and inspect the resulting ranking.
+
+### Exercise 6 – Reranking
+
+Use a Cross-Encoder to rerank the top 10 retrieved documents.
+
+Compare the original and reranked results.
+
+### Exercise 7 – Query Transformation
+
+Implement query rewriting and multi-query retrieval.
+
+Test whether the transformed queries retrieve more relevant documents.
+
+### Exercise 8 – Knowledge Graph
+
+Extract entities and relationships from a collection of text documents.
+
+Create a simple knowledge graph using NetworkX or Neo4j.
+
+### Exercise 9 – RAG Evaluation
+
+Create a dataset containing at least 30 questions.
+
+Evaluate:
+
+- Precision@K.
+- Recall@K.
+- MRR.
+- Faithfulness.
+- Answer relevance.
+
+### Exercise 10 – Security
+
+Create documents with different access permissions.
+
+Test whether users can retrieve only the documents they are authorized to access.
+
+---
+
+## 28. Important Concepts to Remember
+
+| Concept | Key Idea |
+|---|---|
+| Advanced RAG | Improved retrieval and generation |
+| Chunking | Dividing documents into smaller sections |
+| Semantic Chunking | Splitting based on meaning |
+| Embeddings | Numerical representations of data |
+| Dense Retrieval | Semantic vector search |
+| Sparse Retrieval | Keyword-based retrieval |
+| BM25 | Keyword relevance ranking |
+| Hybrid Search | Dense and sparse retrieval together |
+| RRF | Combines ranked lists |
+| Reranking | Reorders retrieved documents |
+| Cross-Encoder | Joint query-document relevance scoring |
+| Query Rewriting | Improves search queries |
+| Multi-Query | Searches using multiple query variations |
+| HyDE | Uses hypothetical text embeddings |
+| Contextual Retrieval | Adds context to document chunks |
+| Parent-Child Retrieval | Searches small chunks and retrieves larger sections |
+| Metadata Filtering | Filters documents using metadata |
+| GraphRAG | Retrieval using knowledge graphs |
+| Knowledge Graph | Entities and relationships |
+| Precision@K | Relevance of retrieved results |
+| Recall@K | Coverage of relevant results |
+| MRR | Position of the first relevant result |
+| Faithfulness | Support from retrieved context |
+| RAGAS | RAG evaluation framework |
+
+---
+
+## 29. Day 37 Learning Checklist
+
+- [ ] Understand Advanced RAG architecture.
+- [ ] Learn document ingestion and chunking.
+- [ ] Understand embeddings.
+- [ ] Compare dense and sparse retrieval.
+- [ ] Implement BM25 search.
+- [ ] Understand hybrid search.
+- [ ] Implement Reciprocal Rank Fusion.
+- [ ] Understand reranking.
+- [ ] Implement a Cross-Encoder.
+- [ ] Learn query rewriting and expansion.
+- [ ] Understand multi-query retrieval.
+- [ ] Learn contextual retrieval.
+- [ ] Understand parent-child retrieval.
+- [ ] Learn metadata filtering.
+- [ ] Understand GraphRAG.
+- [ ] Learn knowledge graph construction.
+- [ ] Understand entity and relationship extraction.
+- [ ] Learn RAG evaluation.
+- [ ] Implement retrieval evaluation metrics.
+- [ ] Understand faithfulness and answer relevance.
+- [ ] Complete the Advanced Enterprise RAG project.
+
+---
+
+## 30. Key Takeaways
+
+1. Advanced RAG improves retrieval quality and answer generation.
+2. Chunking determines how documents are organized for retrieval.
+3. Embeddings support semantic search.
+4. Dense retrieval finds semantically similar information.
+5. Sparse retrieval finds keyword-based matches.
+6. Hybrid search combines both retrieval methods.
+7. BM25 is an important keyword-ranking algorithm.
+8. RRF combines multiple ranked result lists.
+9. Reranking improves the ordering of retrieved documents.
+10. Query transformation improves search effectiveness.
+11. Contextual and parent-child retrieval help preserve document meaning.
+12. GraphRAG supports relationship-based information retrieval.
+13. Knowledge graphs represent entities and their connections.
+14. RAG evaluation measures retrieval and answer quality.
+15. Security and document-level authorization are essential in enterprise RAG systems.
+
+---
+
+## 31. Next Day – Day 38
+
+**Topic: Fine-Tuning Large Language Models (LLMs) – Supervised Fine-Tuning, LoRA, QLoRA, PEFT, Instruction Tuning, RLHF, DPO and Model Evaluation**
+
+Topics to cover:
+
+1. What is LLM Fine-Tuning?
+2. Pretraining vs Fine-Tuning vs Prompt Engineering vs RAG
+3. When Should We Fine-Tune an LLM?
+4. Supervised Fine-Tuning (SFT)
+5. Instruction Tuning
+6. Dataset Preparation for Fine-Tuning
+7. Data Cleaning and Formatting
+8. Tokenization and Sequence Length
+9. Training and Validation Datasets
+10. Full Fine-Tuning
+11. Parameter-Efficient Fine-Tuning (PEFT)
+12. Low-Rank Adaptation (LoRA)
+13. Quantized LoRA (QLoRA)
+14. Quantization and 4-bit Training
+15. Hugging Face Transformers
+16. Hugging Face PEFT
+17. Training with TRL
+18. Reinforcement Learning from Human Feedback (RLHF)
+19. Direct Preference Optimization (DPO)
+20. Reward Models
+21. Fine-Tuning Evaluation
+22. Catastrophic Forgetting
+23. Overfitting and Generalization
+24. Fine-Tuning vs RAG Decision-Making
+25. Practical LLM Fine-Tuning Project
+26. Interview Questions and Practical Exercises
+
+**Goal:** Learn how to customize pretrained LLMs using high-quality datasets and parameter-efficient techniques, and understand how to evaluate and deploy fine-tuned models for real-world AI applications.
