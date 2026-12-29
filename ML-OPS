@@ -44042,3 +44042,1526 @@ Topics to cover:
 
 
 Day 38 – Fine-Tuning Large Language Models (LLMs): SFT, LoRA, QLoRA, PEFT, RLHF, DPO and Model Evaluation
+
+
+
+
+
+# Day 38 – Fine-Tuning Large Language Models (LLMs): SFT, LoRA, QLoRA, PEFT, RLHF, DPO and Model Evaluation
+
+## 1. What is LLM Fine-Tuning?
+
+**Fine-tuning** is the process of taking an already pretrained Large Language Model (LLM) and training it further on a smaller, task-specific dataset to improve its performance for a particular application.
+
+A pretrained model already understands language and general concepts. Fine-tuning helps it adapt to a specific domain, task, response format, or behaviour.
+
+### Example
+
+Suppose we have a general-purpose LLM.
+
+We want to build a customer-support assistant for a banking company.
+
+The model should learn to:
+- Answer banking-related questions.
+- Follow the company's response guidelines.
+- Use professional language.
+- Produce structured responses.
+- Handle common customer-support scenarios.
+
+We can fine-tune the pretrained model using carefully prepared banking-related examples.
+
+### Basic workflow
+
+```text
+Pretrained LLM
+      |
+      v
+Task-Specific Dataset
+      |
+      v
+Data Preparation
+      |
+      v
+Fine-Tuning
+      |
+      v
+Fine-Tuned LLM
+      |
+      v
+Evaluation
+      |
+      v
+Deployment
+```
+
+---
+
+## 2. Pretraining vs Fine-Tuning vs Prompt Engineering vs RAG
+
+These approaches are related, but they solve different problems.
+
+| Technique | Purpose |
+|---|---|
+| Pretraining | Learn general language patterns and knowledge from large datasets |
+| Fine-Tuning | Adapt a pretrained model to specific tasks or behaviours |
+| Prompt Engineering | Guide the model using instructions and examples in a prompt |
+| RAG | Retrieve external information and provide it to the model as context |
+
+### Example
+
+Imagine building a medical customer-support chatbot.
+
+- Pretraining: The model learns general language understanding.
+- Fine-tuning: The model learns how to respond in a specific healthcare-support format.
+- Prompt engineering: We instruct it to answer clearly and professionally.
+- RAG: We provide relevant information from approved healthcare documents.
+
+**Important:** Fine-tuning does not automatically give a model access to updated information. RAG is generally more suitable when answers must use frequently changing documents.
+
+---
+
+## 3. When Should We Fine-Tune an LLM?
+
+Fine-tuning can be useful when:
+
+1. A model repeatedly needs to perform a specialised task.
+2. We need consistent response formats.
+3. We want domain-specific language or behaviour.
+4. Prompt engineering alone is insufficient.
+5. We have a sufficiently high-quality training dataset.
+6. We need to adapt an existing model to a specific application.
+
+### When fine-tuning may not be necessary
+
+Avoid fine-tuning when:
+
+- The task can be solved using a good prompt.
+- The information changes frequently.
+- The main requirement is accessing private documents.
+- There is insufficient training data.
+- The model already performs well on the target task.
+
+In these situations, prompt engineering or RAG may be more practical.
+
+---
+
+## 4. Supervised Fine-Tuning (SFT)
+
+**Supervised Fine-Tuning (SFT)** is a training method in which a pretrained language model learns from examples containing inputs and their desired outputs.
+
+The model receives an instruction and learns to generate the expected response.
+
+### Example training data
+
+```json
+{
+  "instruction": "Explain machine learning.",
+  "input": "",
+  "output": "Machine learning is a branch of AI that enables systems to learn patterns from data and make predictions."
+}
+```
+
+Another example:
+
+```json
+{
+  "instruction": "What is Python?",
+  "input": "",
+  "output": "Python is a high-level programming language widely used in AI, machine learning and data science."
+}
+```
+
+### How SFT works
+
+```text
+Instruction + Input
+        |
+        v
+   Tokenization
+        |
+        v
+   Language Model
+        |
+        v
+  Predicted Output
+        |
+        v
+ Compare with Expected Output
+        |
+        v
+ Calculate Training Loss
+        |
+        v
+ Update Model Parameters
+```
+
+The objective is to minimise the difference between the model's predicted output and the expected output.
+
+### Training objective
+
+A common objective is cross-entropy loss:
+
+\[
+L=-\sum_{t=1}^{T}\log P(y_t|y_{<t},x)
+\]
+
+Where:
+
+- \(L\) = training loss.
+- \(y_t\) = expected token.
+- \(y_{<t}\) = previous expected tokens.
+- \(x\) = input instruction.
+- \(P\) = probability assigned to the correct next token.
+
+---
+
+## 5. Instruction Tuning
+
+**Instruction tuning** is a form of supervised fine-tuning that trains a model to follow natural-language instructions.
+
+Instead of learning only from ordinary text, the model learns from examples of instructions and appropriate responses.
+
+### Example
+
+```text
+Instruction:
+Summarise the following paragraph.
+
+Input:
+Machine learning enables computers to identify patterns
+from data and improve their performance.
+
+Expected Output:
+Machine learning allows computers to learn patterns
+from data and improve through experience.
+```
+
+Instruction tuning improves a model's ability to understand and follow different types of user requests.
+
+### Common instruction-tuning tasks
+
+- Summarisation
+- Translation
+- Question answering
+- Text classification
+- Code generation
+- Information extraction
+- Explanation generation
+
+---
+
+## 6. Dataset Preparation for Fine-Tuning
+
+Dataset quality is one of the most important factors in successful fine-tuning.
+
+A model trained on poor-quality examples may learn incorrect information or undesirable behaviour.
+
+### Common dataset formats
+
+**A. Instruction format**
+
+```json
+{
+  "instruction": "Explain deep learning.",
+  "input": "",
+  "output": "Deep learning is a subset of machine learning that uses multi-layer neural networks."
+}
+```
+
+**B. Conversational format**
+
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "What is SQL?"
+    },
+    {
+      "role": "assistant",
+      "content": "SQL is a language used to manage and query relational databases."
+    }
+  ]
+}
+```
+
+**C. Chat format**
+
+```json
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a helpful technical assistant."
+    },
+    {
+      "role": "user",
+      "content": "What is an API?"
+    },
+    {
+      "role": "assistant",
+      "content": "An API allows different software applications to communicate."
+    }
+  ]
+}
+```
+
+The exact schema depends on the model and training framework.
+
+---
+
+## 7. Data Cleaning and Formatting
+
+Before training, we should clean the dataset.
+
+### Important preprocessing steps
+
+1. Remove duplicate records.
+2. Remove empty inputs and outputs.
+3. Correct spelling and formatting errors.
+4. Remove irrelevant examples.
+5. Identify incorrect answers.
+6. Remove sensitive or confidential information.
+7. Standardise conversation formats.
+8. Check for data leakage between training and test sets.
+
+### Python example
+
+```python
+import pandas as pd
+
+data = {
+    "instruction": [
+        "Explain Python",
+        "Explain SQL",
+        "Explain Python",
+        ""
+    ],
+    "output": [
+        "Python is a programming language.",
+        "SQL is used to query databases.",
+        "Python is a programming language.",
+        ""
+    ]
+}
+
+df = pd.DataFrame(data)
+
+# Remove empty records
+df = df.dropna(subset=["instruction", "output"])
+
+df = df[
+    (df["instruction"].str.strip() != "") &
+    (df["output"].str.strip() != "")
+]
+
+# Remove duplicate examples
+df = df.drop_duplicates()
+
+print(df)
+```
+
+**Important:** Do not blindly remove examples simply because their text is similar. Similar examples can still teach useful variations.
+
+---
+
+## 8. Tokenization and Sequence Length
+
+Before training, text must be converted into tokens.
+
+A tokenizer converts text into token IDs that the model can process.
+
+### Example
+
+```text
+Input:
+Machine learning is useful.
+
+Token IDs:
+[1452, 3912, 318, 5620]
+```
+
+The actual token IDs depend on the tokenizer.
+
+### Important concepts
+
+- Token: A unit of text processed by a language model.
+- Tokenizer: Converts text into tokens and token IDs.
+- Context length: Maximum sequence length a model can process.
+- Padding: Adds tokens to make sequences the same length.
+- Truncation: Removes tokens when a sequence exceeds the selected length.
+
+### Example using Hugging Face
+
+```python
+from transformers import AutoTokenizer
+
+model_name = "gpt2"
+
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+text = "Fine-tuning helps adapt language models."
+
+tokens = tokenizer(
+    text,
+    truncation=True,
+    max_length=128
+)
+
+print(tokens)
+```
+
+---
+
+## 9. Training, Validation and Test Datasets
+
+A dataset is generally divided into three parts.
+
+| Dataset | Purpose |
+|---|---|
+| Training | Used to update model parameters |
+| Validation | Used to monitor training and tune settings |
+| Test | Used for final performance evaluation |
+
+### Example split
+
+```text
+Complete Dataset
+      |
+      v
+ 100% Data
+      |
+      +----------------+
+      |                |
+      v                v
+ Training 80%     Remaining 20%
+                       |
+                       v
+                 Validation 10%
+                 Test 10%
+```
+
+The percentages are illustrative, not mandatory.
+
+### Python example
+
+```python
+from sklearn.model_selection import train_test_split
+
+train_data, temp_data = train_test_split(
+    df,
+    test_size=0.2,
+    random_state=42
+)
+
+validation_data, test_data = train_test_split(
+    temp_data,
+    test_size=0.5,
+    random_state=42
+)
+
+print("Training:", len(train_data))
+print("Validation:", len(validation_data))
+print("Testing:", len(test_data))
+```
+
+For conversational datasets, use a split strategy that avoids putting closely related conversations or examples from the same source into different splits.
+
+---
+
+## 10. Full Fine-Tuning
+
+**Full fine-tuning** means updating all or most of the trainable parameters of a pretrained model using the task-specific dataset.
+
+### How it works
+
+```text
+Pretrained Model
+       |
+       v
+ All Trainable Parameters
+       |
+       v
+ Task-Specific Training
+       |
+       v
+ Updated Model Weights
+       |
+       v
+ Fine-Tuned Model
+```
+
+### Advantages
+
+- Can adapt the model extensively.
+- Allows all model layers to learn from the new task.
+- Can perform well with sufficient high-quality data and resources.
+
+### Disadvantages
+
+- Requires substantial GPU memory.
+- Can be computationally expensive.
+- Produces a separate updated model checkpoint.
+- Can cause catastrophic forgetting.
+
+Full fine-tuning is not always necessary. Parameter-efficient methods can be more practical.
+
+---
+
+## 11. Parameter-Efficient Fine-Tuning (PEFT)
+
+**Parameter-Efficient Fine-Tuning (PEFT)** is a collection of techniques that adapt a pretrained model by training only a small subset of parameters or additional parameters.
+
+Instead of updating the entire model, PEFT reduces the number of trainable parameters.
+
+### Popular PEFT techniques
+
+- LoRA
+- QLoRA
+- Adapter tuning
+- Prefix tuning
+- Prompt tuning
+
+### Advantages
+
+- Lower memory requirements.
+- Faster training in many settings.
+- Smaller trainable checkpoints.
+- Multiple task-specific adapters can share one base model.
+
+### Basic comparison
+
+| Full Fine-Tuning | PEFT |
+|---|---|
+| Updates most or all model weights | Updates a small subset or additional parameters |
+| Higher resource requirements | Often lower resource requirements |
+| Larger model checkpoints | Often smaller adapter checkpoints |
+| Extensive model adaptation | Efficient targeted adaptation |
+
+---
+
+## 12. Low-Rank Adaptation (LoRA)
+
+**LoRA (Low-Rank Adaptation)** is a PEFT technique that adapts a pretrained model by introducing small trainable matrices into selected layers.
+
+The original pretrained weights remain frozen while the LoRA parameters are trained.
+
+### Basic concept
+
+Instead of directly updating a large weight matrix \(W\), LoRA represents the weight update using two smaller matrices.
+
+\[
+W'=W+\Delta W
+\]
+
+\[
+\Delta W=BA
+\]
+
+Where:
+
+- \(W\) = original pretrained weight matrix.
+- \(A\) and \(B\) = trainable low-rank matrices.
+- \(\Delta W\) = learned weight update.
+- \(W'\) = adapted weight matrix.
+
+### LoRA architecture
+
+```text
+             Input
+               |
+       +-------+-------+
+       |               |
+       v               v
+ Frozen Base       LoRA Adapter
+   Weights          Matrix A
+       |               |
+       |               v
+       |            Matrix B
+       |               |
+       +-------+-------+
+               |
+               v
+             Output
+```
+
+### Important LoRA parameters
+
+- `r`: Rank of the low-rank matrices.
+- `lora_alpha`: Scaling factor.
+- `lora_dropout`: Dropout applied in the LoRA branch.
+- `target_modules`: Layers where LoRA is applied.
+
+A commonly used scaling formulation is:
+
+\[
+W'=W+\frac{\alpha}{r}BA
+\]
+
+### Advantages
+
+- Reduces the number of trainable parameters.
+- Uses less memory than full fine-tuning in many cases.
+- Allows separate adapters for different tasks.
+- Adapters can often be merged into the base model for deployment.
+
+---
+
+## 13. Quantized LoRA (QLoRA)
+
+**QLoRA** combines quantization with LoRA to make fine-tuning large language models more memory-efficient.
+
+The base model is loaded in a low-bit representation, commonly 4-bit, while LoRA adapter parameters are trained.
+
+### How QLoRA works
+
+```text
+Pretrained LLM
+      |
+      v
+  4-bit Quantization
+      |
+      v
+ Frozen Base Model
+      |
+      +------ LoRA Adapters
+                    |
+                    v
+              Train Adapters
+                    |
+                    v
+             Adapted Model
+```
+
+### Important QLoRA concepts
+
+- 4-bit quantization: Stores base model weights using a low-bit representation.
+- NF4: A 4-bit data type designed for normally distributed neural network weights.
+- Double quantization: Further reduces memory overhead by quantizing quantization constants.
+- Paged optimizers: Help manage memory pressure during training.
+
+### LoRA vs QLoRA
+
+| Feature | LoRA | QLoRA |
+|---|---|---|
+| Base model | Usually standard precision | Quantized base model |
+| Adapter training | Yes | Yes |
+| Memory requirement | Reduced | Often further reduced |
+| Main purpose | Efficient adaptation | More memory-efficient adaptation |
+
+**Important:** QLoRA does not mean the entire model is trained in 4-bit precision. The base weights are quantized and kept frozen, while the adapter parameters are trained.
+
+---
+
+## 14. Quantization in LLMs
+
+**Quantization** is the process of representing model weights or activations using lower numerical precision.
+
+It can reduce memory consumption and sometimes improve inference efficiency.
+
+### Common precision formats
+
+| Format | Typical use |
+|---|---|
+| FP32 | Full-precision computation |
+| FP16 | Reduced-precision computation |
+| BF16 | Reduced-precision training and inference |
+| INT8 | 8-bit quantized representation |
+| INT4 | 4-bit quantized representation |
+
+### Why quantization matters
+
+A model with billions of parameters requires significant memory.
+
+Using lower-bit representations can make it possible to load and adapt models on hardware with limited resources.
+
+However, quantization can introduce approximation errors and may affect model quality.
+
+---
+
+## 15. Hugging Face Transformers
+
+The Hugging Face Transformers library provides tools for loading, training, evaluating and deploying pretrained language models.
+
+### Installation
+
+```bash
+pip install transformers datasets accelerate torch
+```
+
+### Loading a tokenizer and model
+
+```python
+from transformers import AutoTokenizer, AutoModelForCausalLM
+
+model_name = "gpt2"
+
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+model = AutoModelForCausalLM.from_pretrained(model_name)
+
+print("Model loaded successfully")
+```
+
+### Generate text
+
+```python
+prompt = "Artificial intelligence is"
+
+inputs = tokenizer(
+    prompt,
+    return_tensors="pt"
+)
+
+outputs = model.generate(
+    **inputs,
+    max_new_tokens=50
+)
+
+response = tokenizer.decode(
+    outputs[0],
+    skip_special_tokens=True
+)
+
+print(response)
+```
+
+This example demonstrates loading and inference, not fine-tuning.
+
+---
+
+## 16. Hugging Face PEFT
+
+The PEFT library provides implementations of parameter-efficient fine-tuning methods.
+
+### Installation
+
+```bash
+pip install peft
+```
+
+### Example: Configure LoRA
+
+```python
+from peft import LoraConfig, TaskType, get_peft_model
+
+lora_config = LoraConfig(
+    task_type=TaskType.CAUSAL_LM,
+    r=8,
+    lora_alpha=16,
+    lora_dropout=0.05,
+    target_modules=["c_attn"]
+)
+
+peft_model = get_peft_model(
+    model,
+    lora_config
+)
+
+peft_model.print_trainable_parameters()
+```
+
+**Note:** This configuration is intended for GPT-2, where `c_attn` is a relevant projection module. Other model architectures use different module names. Always inspect the target model's layer names before configuring LoRA.
+
+### What happens here?
+
+1. The pretrained model is loaded.
+2. LoRA configuration is created.
+3. LoRA adapters are added to selected layers.
+4. The base model parameters are frozen.
+5. The adapter parameters become trainable.
+
+---
+
+## 17. Training with TRL
+
+**TRL (Transformer Reinforcement Learning)** is a Hugging Face library that supports language-model training workflows, including supervised fine-tuning and preference optimisation.
+
+### Installation
+
+```bash
+pip install trl
+```
+
+### Example: Supervised Fine-Tuning
+
+The following example illustrates the SFTTrainer workflow using a small model and a simple dataset.
+
+```python
+from datasets import Dataset
+from transformers import AutoTokenizer
+from trl import SFTConfig, SFTTrainer
+
+model_name = "Qwen/Qwen2.5-0.5B"
+
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+data = {
+    "text": [
+        "### Question: What is Python?\n### Answer: Python is a programming language.",
+        "### Question: What is SQL?\n### Answer: SQL is used to query databases.",
+        "### Question: What is ML?\n### Answer: Machine learning enables systems to learn from data."
+    ]
+}
+
+dataset = Dataset.from_dict(data)
+
+training_args = SFTConfig(
+    output_dir="./sft-output",
+    per_device_train_batch_size=1,
+    num_train_epochs=1,
+    learning_rate=2e-5,
+    logging_steps=1,
+    report_to="none"
+)
+
+trainer = SFTTrainer(
+    model=model_name,
+    args=training_args,
+    train_dataset=dataset,
+    processing_class=tokenizer
+)
+
+trainer.train()
+```
+
+**Note:** This is a minimal educational example. Actual training depends on available hardware, compatible package versions, model architecture, and memory. For larger datasets, prepare separate validation data and configure sequence length, batching, and checkpointing appropriately.
+
+---
+
+## 18. Reinforcement Learning from Human Feedback (RLHF)
+
+**RLHF** is a training approach that uses human preferences to help align a language model's responses with desired behaviour.
+
+Instead of relying only on examples of correct answers, the training process uses comparisons or rankings of model-generated responses.
+
+### Example
+
+User asks:
+
+"What is machine learning?"
+
+The model generates two responses.
+
+**Response A:** A clear, accurate explanation.
+
+**Response B:** An unclear and inaccurate explanation.
+
+Human evaluators prefer Response A.
+
+The preference data can be used to train a reward model and optimise the language model.
+
+### Traditional RLHF workflow
+
+```text
+Pretrained LLM
+      |
+      v
+Supervised Fine-Tuning
+      |
+      v
+Generate Multiple Responses
+      |
+      v
+Human Preference Labels
+      |
+      v
+Train Reward Model
+      |
+      v
+Policy Optimisation
+      |
+      v
+Aligned Language Model
+```
+
+### Important components
+
+- Policy model: The language model being optimised.
+- Reward model: Predicts how desirable a response is.
+- Preference dataset: Human comparisons between responses.
+- PPO: A reinforcement-learning algorithm historically used in RLHF workflows.
+
+RLHF can improve response preferences, but it does not guarantee factual correctness or eliminate harmful outputs.
+
+---
+
+## 19. Direct Preference Optimization (DPO)
+
+**Direct Preference Optimization (DPO)** is a preference-learning method that trains a language model using preferred and rejected responses without requiring a separately trained reward model in the standard training setup.
+
+### Example preference dataset
+
+```json
+{
+  "prompt": "Explain artificial intelligence.",
+  "chosen": "Artificial intelligence enables machines to perform tasks that typically require human intelligence.",
+  "rejected": "Artificial intelligence is only about computer hardware."
+}
+```
+
+### DPO workflow
+
+```text
+Prompt
+  |
+  v
+Chosen and Rejected Responses
+  |
+  v
+Preference Dataset
+  |
+  v
+DPO Training
+  |
+  v
+Optimised Language Model
+```
+
+### RLHF vs DPO
+
+| Feature | Traditional RLHF | DPO |
+|---|---|---|
+| Human preferences | Yes | Yes |
+| Separate reward model | Usually | Not required in standard DPO |
+| Policy optimisation | Often PPO | Direct preference objective |
+| Training complexity | Generally higher | Often simpler |
+| Main goal | Align responses with preferences | Align responses with preferences |
+
+DPO is not the same as ordinary supervised fine-tuning: it learns from comparisons between responses rather than only a single target answer.
+
+---
+
+## 20. Reward Models
+
+A **reward model** is a model trained to estimate how desirable a particular response is based on preference data.
+
+### Example
+
+| Response | Reward score |
+|---|---:|
+| Accurate and helpful answer | 0.92 |
+| Partially correct answer | 0.55 |
+| Incorrect answer | 0.12 |
+
+These numbers are illustrative, not universal quality scores.
+
+### Reward model training
+
+1. Collect prompts.
+2. Generate multiple responses.
+3. Ask evaluators to compare responses.
+4. Create preference pairs.
+5. Train a reward model.
+6. Evaluate its agreement with human preferences.
+
+A reward model can learn imperfect preferences and may be vulnerable to reward hacking, where the policy finds ways to obtain high reward without genuinely improving response quality.
+
+---
+
+## 21. Fine-Tuning Evaluation
+
+Fine-tuning should be evaluated using data that was not used for training.
+
+The goal is to determine whether the adapted model performs better on the intended task without introducing unacceptable regressions.
+
+### Important evaluation metrics
+
+| Metric | Purpose |
+|---|---|
+| Loss | Measures prediction error during training |
+| Perplexity | Measures how well a model predicts text |
+| Accuracy | Measures correct predictions for classification |
+| Precision | Measures correctness among positive predictions |
+| Recall | Measures how many actual positives were identified |
+| F1-score | Balances precision and recall |
+| BLEU | Measures n-gram overlap in generated text |
+| ROUGE | Measures overlap, often for summarisation |
+| Human evaluation | Assesses usefulness, quality and relevance |
+
+Not every metric applies to every generative task.
+
+### Example: Classification evaluation
+
+```python
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score
+)
+
+actual = [1, 0, 1, 1, 0, 1]
+
+predicted = [1, 0, 1, 0, 0, 1]
+
+print("Accuracy:", accuracy_score(actual, predicted))
+
+print(
+    "Precision:",
+    precision_score(actual, predicted)
+)
+
+print(
+    "Recall:",
+    recall_score(actual, predicted)
+)
+
+print(
+    "F1 Score:",
+    f1_score(actual, predicted)
+)
+```
+
+### Evaluation checklist
+
+- Does the model follow instructions?
+- Are responses factually correct?
+- Does it follow the required output format?
+- Does it perform well on unseen examples?
+- Does it retain general language capabilities?
+- Does it produce unsafe or biased outputs?
+- Is inference latency acceptable?
+
+---
+
+## 22. Catastrophic Forgetting
+
+**Catastrophic forgetting** occurs when a model loses some previously learned capabilities while learning new information or tasks.
+
+### Example
+
+A general-purpose language model can answer questions about programming, mathematics and general knowledge.
+
+After fine-tuning heavily on a narrow dataset, it may become better at the target task but worse at some unrelated tasks.
+
+### Causes
+
+- Too many training epochs.
+- Excessively high learning rate.
+- Small or narrow training datasets.
+- Poorly balanced training examples.
+- Excessive changes to pretrained weights.
+
+### Prevention strategies
+
+1. Use appropriate learning rates.
+2. Monitor validation performance.
+3. Avoid unnecessary training epochs.
+4. Use high-quality and diverse datasets.
+5. Evaluate both target and general capabilities.
+6. Consider PEFT techniques such as LoRA.
+
+---
+
+## 23. Overfitting and Generalization
+
+### Overfitting
+
+Overfitting occurs when a model learns training examples too closely and performs poorly on unseen data.
+
+### Generalization
+
+Generalization is the ability of a model to perform well on new examples that were not part of its training dataset.
+
+### Example
+
+A model is trained on 10,000 customer-support questions.
+
+It performs extremely well on the training examples but produces poor answers to new customer questions.
+
+This indicates weak generalization.
+
+### How to reduce overfitting
+
+- Use diverse training data.
+- Monitor validation loss.
+- Apply early stopping when appropriate.
+- Use suitable regularisation.
+- Avoid excessive training.
+- Test on unseen examples.
+
+---
+
+## 24. Fine-Tuning vs RAG: Which Should We Choose?
+
+This is an important architectural decision when developing real-world AI applications.
+
+| Requirement | Better starting point |
+|---|---|
+| Use updated company documents | RAG |
+| Follow a consistent response style | Prompting or fine-tuning |
+| Adapt to a specialised output format | Fine-tuning |
+| Answer from private knowledge bases | RAG |
+| Improve a repeated task with examples | Fine-tuning |
+| Combine specialised behaviour with current knowledge | Fine-tuning + RAG |
+
+### Example: Enterprise AI Assistant
+
+Imagine building an AI assistant for a financial organisation.
+
+The organisation needs:
+
+- Consistent professional responses.
+- Access to internal documents.
+- Updated financial policies.
+- Accurate answers based on retrieved sources.
+
+A possible architecture is:
+
+```text
+             User Question
+                   |
+                   v
+             Application
+                   |
+                   v
+          Retrieve Relevant Data
+                   |
+                   v
+             RAG Pipeline
+                   |
+                   v
+          Fine-Tuned LLM
+                   |
+                   v
+           Response Generation
+                   |
+                   v
+              User Answer
+```
+
+Fine-tuning adapts the model's behaviour, while RAG supplies relevant external information.
+
+---
+
+## 25. Practical Project: Fine-Tune an LLM for a Technical Q&A Assistant
+
+### Project objective
+
+Build a small technical assistant that answers beginner-level questions about Python, SQL, machine learning and artificial intelligence.
+
+### Technology stack
+
+- Python
+- Hugging Face Transformers
+- Hugging Face Datasets
+- PEFT
+- TRL
+- PyTorch
+- LoRA
+
+### Project architecture
+
+```text
+Technical Question Dataset
+          |
+          v
+       Cleaning
+          |
+          v
+    Dataset Formatting
+          |
+          v
+   Training / Validation Split
+          |
+          v
+      Pretrained LLM
+          |
+          v
+       LoRA Setup
+          |
+          v
+      SFT Training
+          |
+          v
+    Fine-Tuned Adapter
+          |
+          v
+       Evaluation
+          |
+          v
+      Inference API
+          |
+          v
+      User Interface
+```
+
+### Step 1: Prepare a dataset
+
+Create a file named `training_data.jsonl`.
+
+Each line should contain one valid JSON object.
+
+```json
+{"text":"### Question: What is Python?\n### Answer: Python is a high-level programming language used in software development, automation, data science and AI."}
+{"text":"### Question: What is SQL?\n### Answer: SQL is a language used to query and manage relational databases."}
+{"text":"### Question: What is machine learning?\n### Answer: Machine learning is a branch of AI that enables systems to learn patterns from data."}
+{"text":"### Question: What is deep learning?\n### Answer: Deep learning is a subset of machine learning that uses multi-layer neural networks."}
+{"text":"### Question: What is an API?\n### Answer: An API is an interface that enables different software applications to communicate."}
+```
+
+For a real project, collect substantially more examples and review their quality.
+
+### Step 2: Load the dataset
+
+```python
+from datasets import load_dataset
+
+dataset = load_dataset(
+    "json",
+    data_files="training_data.jsonl"
+)
+
+print(dataset)
+```
+
+### Step 3: Split the dataset
+
+```python
+splits = dataset["train"].train_test_split(
+    test_size=0.2,
+    seed=42
+)
+
+train_dataset = splits["train"]
+
+validation_dataset = splits["test"]
+```
+
+### Step 4: Load the model and tokenizer
+
+```python
+from transformers import (
+    AutoTokenizer,
+    AutoModelForCausalLM
+)
+
+model_name = "Qwen/Qwen2.5-0.5B"
+
+tokenizer = AutoTokenizer.from_pretrained(
+    model_name
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_name
+)
+```
+
+### Step 5: Configure LoRA
+
+```python
+from peft import (
+    LoraConfig,
+    TaskType,
+    get_peft_model
+)
+
+config = LoraConfig(
+    task_type=TaskType.CAUSAL_LM,
+    r=8,
+    lora_alpha=16,
+    lora_dropout=0.05,
+    target_modules=[
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj"
+    ]
+)
+
+model = get_peft_model(
+    model,
+    config
+)
+
+model.print_trainable_parameters()
+```
+
+### Step 6: Configure SFT training
+
+```python
+from trl import SFTConfig, SFTTrainer
+
+training_args = SFTConfig(
+    output_dir="./technical-assistant",
+    num_train_epochs=2,
+    per_device_train_batch_size=1,
+    learning_rate=2e-5,
+    logging_steps=5,
+    eval_strategy="epoch",
+    report_to="none"
+)
+
+trainer = SFTTrainer(
+    model=model,
+    args=training_args,
+    train_dataset=train_dataset,
+    eval_dataset=validation_dataset,
+    processing_class=tokenizer
+)
+```
+
+### Step 7: Train the model
+
+```python
+trainer.train()
+```
+
+### Step 8: Save the adapter
+
+```python
+model.save_pretrained(
+    "./technical-assistant-adapter"
+)
+
+tokenizer.save_pretrained(
+    "./technical-assistant-adapter"
+)
+```
+
+### Step 9: Evaluate the model
+
+Test it with questions that were not present in the training dataset.
+
+Example:
+
+```text
+Question:
+What is the difference between supervised
+and unsupervised learning?
+
+Expected behaviour:
+The model should explain both concepts clearly
+and identify their main differences.
+```
+
+Evaluate the answer for:
+
+- Correctness.
+- Clarity.
+- Relevance.
+- Completeness.
+- Consistency.
+
+### Step 10: Future improvements
+
+After the first working version:
+
+1. Expand the dataset.
+2. Improve data quality.
+3. Compare base model and fine-tuned model.
+4. Experiment with LoRA rank.
+5. Experiment with learning rates.
+6. Add automated evaluation.
+7. Deploy through FastAPI.
+8. Add a RAG pipeline for external technical documents.
+
+**Hardware note:** The example uses a small model for learning. Training may still require appropriate hardware and compatible dependencies. For QLoRA, configure a compatible quantization setup and hardware before training.
+
+---
+
+## 26. Common Challenges in LLM Fine-Tuning
+
+| Challenge | Possible solution |
+|---|---|
+| High GPU memory usage | LoRA or QLoRA |
+| Poor-quality training data | Data cleaning and validation |
+| Overfitting | Early stopping and better data |
+| Catastrophic forgetting | PEFT and broader evaluation |
+| Slow training | Efficient batching and mixed precision |
+| Poor response quality | Improve dataset and training objective |
+| Inconsistent output | Instruction tuning and format examples |
+| Incorrect answers | Better data, evaluation and RAG |
+
+---
+
+## 27. Important Interview Questions and Answers
+
+### Q1. What is fine-tuning in LLMs?
+
+Fine-tuning is the process of adapting a pretrained language model using task-specific data to improve its performance on a particular application.
+
+### Q2. What is supervised fine-tuning?
+
+SFT trains a pretrained model using input-output examples so that it learns to generate desired responses.
+
+### Q3. What is instruction tuning?
+
+Instruction tuning is a type of supervised fine-tuning that teaches a model to follow natural-language instructions.
+
+### Q4. What is PEFT?
+
+Parameter-Efficient Fine-Tuning adapts a model by training a small subset of parameters or additional parameters rather than updating the entire model.
+
+### Q5. What is LoRA?
+
+LoRA is a PEFT method that introduces trainable low-rank matrices into selected model layers while keeping the original pretrained weights frozen.
+
+### Q6. What is QLoRA?
+
+QLoRA combines a quantized base model, commonly 4-bit, with trainable LoRA adapters to reduce memory requirements during fine-tuning.
+
+### Q7. What is the difference between LoRA and QLoRA?
+
+LoRA generally uses a non-quantized base model, while QLoRA uses a quantized base model and trains LoRA adapters.
+
+### Q8. What is RLHF?
+
+RLHF uses human preference feedback to guide language-model behaviour, commonly through supervised fine-tuning, reward modelling and reinforcement-learning optimisation.
+
+### Q9. What is DPO?
+
+DPO is a preference-optimisation technique that trains a model directly from preferred and rejected responses without requiring a separately trained reward model in the standard setup.
+
+### Q10. What is catastrophic forgetting?
+
+It occurs when a model loses previously learned capabilities while adapting to a new task.
+
+### Q11. What is the difference between RAG and fine-tuning?
+
+RAG retrieves external information and supplies it to the model during inference. Fine-tuning changes the model's parameters to adapt its behaviour.
+
+### Q12. Why is dataset quality important?
+
+The model learns from training examples. Incorrect, duplicated or biased examples can reduce performance and cause undesirable behaviour.
+
+### Q13. What is the purpose of a validation dataset?
+
+It helps monitor model performance during training and supports decisions about hyperparameters and training duration.
+
+### Q14. What is a reward model?
+
+A reward model learns to estimate the desirability of responses from preference data.
+
+### Q15. Can fine-tuning guarantee factual answers?
+
+No. Fine-tuning can improve task performance and response behaviour, but it does not guarantee factual accuracy.
+
+---
+
+## 28. Practical Exercises
+
+### Exercise 1: Conceptual understanding
+
+Explain the following in your own words:
+
+1. Pretraining.
+2. Fine-tuning.
+3. Supervised fine-tuning.
+4. Instruction tuning.
+5. PEFT.
+6. LoRA.
+7. QLoRA.
+8. RLHF.
+9. DPO.
+10. Catastrophic forgetting.
+
+### Exercise 2: Dataset preparation
+
+Create a dataset containing at least 50 technical question-answer pairs.
+
+Include:
+- Python.
+- SQL.
+- Machine learning.
+- Deep learning.
+- Generative AI.
+
+Clean the dataset and remove duplicate records.
+
+### Exercise 3: LoRA experiment
+
+Experiment with:
+
+```python
+r = 4
+r = 8
+r = 16
+```
+
+Compare:
+
+- Trainable parameter count.
+- Training time.
+- Validation loss.
+- Output quality.
+
+Do not assume that a larger rank always produces better results.
+
+### Exercise 4: Fine-Tuning vs RAG
+
+Build a small technical assistant using RAG and compare it with a fine-tuned model.
+
+Evaluate:
+- Answer accuracy.
+- Response consistency.
+- Ability to use new information.
+- Latency.
+- Resource requirements.
+
+### Exercise 5: Interview preparation
+
+Explain the difference between LoRA, QLoRA, RLHF and DPO without referring to your notes.
+
+---
+
+## 29. GitHub Repository Structure
+
+A suggested project structure:
+
+```text
+llm-fine-tuning-project/
+│
+├── data/
+│   ├── training_data.jsonl
+│   └── validation_data.jsonl
+│
+├── notebooks/
+│   ├── 01_dataset_preparation.ipynb
+│   ├── 02_model_loading.ipynb
+│   ├── 03_lora_finetuning.ipynb
+│   └── 04_model_evaluation.ipynb
+│
+├── src/
+│   ├── data_preprocessing.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── inference.py
+│
+├── models/
+│
+├── requirements.txt
+│
+├── README.md
+│
+└── .gitignore
+```
+
+Avoid committing large model checkpoints, private datasets or sensitive training information directly to GitHub.
+
+---
+
+## 30. Key Takeaways
+
+1. Fine-tuning adapts pretrained models to specific tasks.
+2. SFT trains models using input-output examples.
+3. Instruction tuning improves the model's ability to follow instructions.
+4. PEFT reduces the number of trainable parameters.
+5. LoRA uses low-rank matrices to adapt selected model layers.
+6. QLoRA combines quantization with LoRA.
+7. RLHF uses human preferences to improve model behaviour.
+8. DPO learns directly from preference comparisons.
+9. Dataset quality strongly affects fine-tuning performance.
+10. Evaluation is essential for detecting overfitting and performance regressions.
+11. RAG and fine-tuning can complement each other in enterprise AI applications.
+
+---
+
+## 31. Day 39 – Next Topic
+
+**LLM Inference Optimization and Serving: KV Cache, FlashAttention, Speculative Decoding, Batching, vLLM, Ollama, Quantization, GPU Memory Management and Production Deployment.**
+
+This topic will cover how to make large language models faster, more memory-efficient and suitable for real-world production applications.
+
+
