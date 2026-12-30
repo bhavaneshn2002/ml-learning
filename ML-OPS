@@ -45567,4 +45567,1496 @@ This topic will cover how to make large language models faster, more memory-effi
 
 
 
-Day 39 – LLM Inference Optimization and Serving: KV Cache, FlashAttention, Speculative Decoding, Batching, vLLM, Ollama, Quantization and Production Deployment
+Day 39 – LLM Inference Optimization and Serving: KV Cache, FlashAttention, Speculative Decoding, Batching, vLLM, Ollama, Quantization and Production Deployment.
+
+
+
+
+
+# Day 39 – LLM Inference Optimization and Serving: KV Cache, FlashAttention, Speculative Decoding, Batching, vLLM, Ollama, Quantization and Production Deployment
+
+## 1. What is LLM Inference?
+
+**LLM inference** is the process of using a trained Large Language Model to generate responses based on user inputs.
+
+During training, a model learns patterns by updating its parameters.
+
+During inference, the trained model uses its existing parameters to generate predictions without updating its weights.
+
+### Example
+
+A user asks:
+
+```text
+What is machine learning?
+```
+
+The LLM processes the prompt and generates:
+
+```text
+Machine learning is a branch of artificial intelligence
+that enables systems to learn patterns from data.
+```
+
+### Basic inference workflow
+
+```text
+       User Prompt
+            |
+            v
+       Tokenization
+            |
+            v
+       Token IDs
+            |
+            v
+       LLM Processing
+            |
+            v
+      Token Prediction
+            |
+            v
+      Token Generation
+            |
+            v
+       Detokenization
+            |
+            v
+       Final Response
+```
+
+### Training vs Inference
+
+| Feature | Training | Inference |
+|---|---|---|
+| Purpose | Learn model parameters | Generate predictions |
+| Model weights | Updated | Usually unchanged |
+| Backpropagation | Yes | No |
+| Main operations | Forward and backward passes | Forward passes |
+| Memory usage | Often higher | Depends on model and serving setup |
+| Output | Updated model | Generated response |
+
+---
+
+## 2. Why is LLM Inference Optimization Important?
+
+Large language models can require substantial computational resources.
+
+An inefficient inference system may result in:
+
+- Slow response generation.
+- High GPU memory consumption.
+- Expensive infrastructure.
+- Low request throughput.
+- Poor user experience.
+- Difficulty handling multiple users.
+
+Inference optimization aims to make model serving faster, more efficient and more scalable.
+
+### Main optimization techniques
+
+1. KV caching.
+2. FlashAttention.
+3. Quantization.
+4. Continuous batching.
+5. Speculative decoding.
+6. Efficient memory management.
+7. Model parallelism.
+8. Optimized inference engines.
+
+---
+
+## 3. Understanding the Two Stages of LLM Generation
+
+LLM generation generally has two important stages.
+
+### A. Prefill Stage
+
+The model processes the complete input prompt.
+
+For example:
+
+```text
+Explain artificial intelligence in simple words.
+```
+
+The prompt is tokenized and processed by the model.
+
+The model computes attention information and prepares the KV cache.
+
+### B. Decode Stage
+
+The model generates new tokens one by one.
+
+For example:
+
+```text
+Artificial
+Artificial intelligence
+Artificial intelligence enables
+Artificial intelligence enables machines
+```
+
+### Generation architecture
+
+```text
+             Input Prompt
+                  |
+                  v
+             Tokenization
+                  |
+                  v
+             Prefill Stage
+                  |
+                  v
+              KV Cache
+                  |
+                  v
+              Decode Stage
+                  |
+                  v
+          Generate Next Token
+                  |
+                  v
+          Update KV Cache
+                  |
+                  v
+          Generate Next Token
+                  |
+                  v
+               Output
+```
+
+### Important distinction
+
+- Prefill is commonly influenced by prompt length and parallel processing.
+- Decode is commonly influenced by memory bandwidth, model size and the number of generated tokens.
+
+---
+
+## 4. What is KV Cache?
+
+**KV Cache (Key-Value Cache)** is a memory optimization technique used by transformer-based language models during autoregressive generation.
+
+It stores previously calculated attention keys and values so that the model does not need to recompute them for every newly generated token.
+
+### Why do we need KV Cache?
+
+Without caching, the model would repeatedly calculate attention information for previous tokens.
+
+This creates unnecessary computation.
+
+KV caching avoids much of this repeated work.
+
+### Understanding Key and Value
+
+In transformer attention, each token produces three representations:
+
+- Query (Q)
+- Key (K)
+- Value (V)
+
+The attention mechanism uses these representations to calculate relationships between tokens.
+
+\[
+Attention(Q,K,V)=Softmax\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\]
+
+Where:
+
+- \(Q\) = Query matrix.
+- \(K\) = Key matrix.
+- \(V\) = Value matrix.
+- \(d_k\) = Dimension of key vectors.
+
+### Without KV Cache
+
+```text
+Token 1
+   |
+Recalculate attention
+
+Token 1 + Token 2
+   |
+Recalculate attention
+
+Token 1 + Token 2 + Token 3
+   |
+Recalculate attention
+```
+
+### With KV Cache
+
+```text
+Token 1
+   |
+Calculate K and V
+   |
+Store in Cache
+
+Token 2
+   |
+Calculate K and V for new token
+   |
+Reuse Previous Cache
+
+Token 3
+   |
+Calculate K and V for new token
+   |
+Reuse Previous Cache
+```
+
+### Advantages
+
+- Reduces repeated computation.
+- Improves autoregressive generation efficiency.
+- Helps reduce time per generated token.
+
+### Disadvantages
+
+- Requires additional memory.
+- Memory usage grows with sequence length.
+- Large numbers of concurrent requests can consume substantial GPU memory.
+
+**Important:** KV caching improves generation efficiency, but it does not eliminate the attention computation needed to process new tokens.
+
+---
+
+## 5. KV Cache Memory Calculation
+
+KV cache memory depends on several factors:
+
+- Number of transformer layers.
+- Number of key-value heads.
+- Head dimension.
+- Sequence length.
+- Batch size.
+- Data type precision.
+
+A simplified formula is:
+
+\[
+M=2\times L\times B\times S\times H_{kv}\times D\times P
+\]
+
+Where:
+
+- \(M\) = KV cache memory in bytes.
+- \(2\) = Key and Value.
+- \(L\) = Number of layers.
+- \(B\) = Batch size.
+- \(S\) = Sequence length.
+- \(H_{kv}\) = Number of key-value heads.
+- \(D\) = Head dimension.
+- \(P\) = Bytes per stored value.
+
+### Example
+
+Assume:
+
+```text
+Layers             = 32
+Batch size         = 1
+Sequence length    = 4096
+KV heads           = 8
+Head dimension     = 128
+Precision          = FP16 (2 bytes)
+```
+
+Calculation:
+
+\[
+M=2\times32\times1\times4096\times8\times128\times2
+\]
+
+\[
+M=536,870,912\ bytes
+\]
+
+Approximately:
+
+\[
+M=512\ MiB
+\]
+
+This is an illustrative calculation for the specified architecture.
+
+### Python implementation
+
+```python
+layers = 32
+batch_size = 1
+sequence_length = 4096
+kv_heads = 8
+head_dimension = 128
+bytes_per_value = 2
+
+kv_cache_bytes = (
+    2
+    * layers
+    * batch_size
+    * sequence_length
+    * kv_heads
+    * head_dimension
+    * bytes_per_value
+)
+
+kv_cache_mib = kv_cache_bytes / (1024 ** 2)
+
+print("KV Cache Memory:", kv_cache_mib, "MiB")
+```
+
+---
+
+## 6. Multi-Head Attention, MQA and GQA
+
+Different attention architectures affect KV cache memory consumption.
+
+### A. Multi-Head Attention (MHA)
+
+Each attention head maintains its own key and value representations.
+
+```text
+Query Heads:  8
+Key Heads:    8
+Value Heads:  8
+```
+
+### B. Multi-Query Attention (MQA)
+
+Multiple query heads share one key head and one value head.
+
+```text
+Query Heads:  8
+Key Heads:    1
+Value Heads:  1
+```
+
+### C. Grouped-Query Attention (GQA)
+
+Multiple query heads share a smaller number of key-value heads.
+
+```text
+Query Heads:  8
+KV Heads:     2
+```
+
+### Comparison
+
+| Architecture | KV Heads | KV Memory |
+|---|---:|---|
+| MHA | Equal to query heads | Higher |
+| MQA | 1 | Lower |
+| GQA | Between 1 and query heads | Intermediate |
+
+GQA is widely used because it offers a compromise between the characteristics of MHA and MQA.
+
+---
+
+## 7. What is FlashAttention?
+
+**FlashAttention** is an optimized attention algorithm designed to reduce memory traffic and improve attention computation efficiency on modern GPUs.
+
+Traditional attention can create large intermediate matrices in GPU memory.
+
+FlashAttention uses tiled computation and memory-efficient algorithms to reduce unnecessary data movement between GPU memory and faster on-chip memory.
+
+### Traditional Attention
+
+```text
+Q, K, V
+   |
+   v
+Calculate QKᵀ
+   |
+   v
+Create Attention Matrix
+   |
+   v
+Apply Softmax
+   |
+   v
+Multiply by V
+   |
+   v
+Attention Output
+```
+
+### FlashAttention
+
+```text
+Q, K, V
+   |
+   v
+Divide into Tiles
+   |
+   v
+Efficient On-Chip Computation
+   |
+   v
+Online Softmax
+   |
+   v
+Combine Results
+   |
+   v
+Attention Output
+```
+
+### Advantages
+
+- Reduces memory traffic.
+- Avoids materialising the full attention matrix in high-bandwidth memory.
+- Can improve attention performance.
+- Supports efficient long-sequence processing.
+
+### Important point
+
+FlashAttention does not change the mathematical attention result in its exact formulation. It changes how the computation is performed to improve efficiency.
+
+---
+
+## 8. What is Quantization?
+
+**Quantization** is the process of representing model weights or other numerical values using lower precision.
+
+It can reduce memory consumption and improve inference efficiency.
+
+### Common precision formats
+
+| Format | Bits | Typical application |
+|---|---:|---|
+| FP32 | 32 | Full precision |
+| FP16 | 16 | GPU inference and training |
+| BF16 | 16 | Modern GPU computation |
+| INT8 | 8 | Reduced-memory inference |
+| INT4 | 4 | Highly compressed model weights |
+
+### Example
+
+Suppose a model contains 7 billion parameters.
+
+Assuming one stored value per parameter:
+
+| Precision | Approximate weight memory |
+|---|---:|
+| FP32 | 28 GB |
+| FP16 | 14 GB |
+| INT8 | 7 GB |
+| INT4 | 3.5 GB |
+
+These are theoretical decimal GB estimates for the weights only.
+
+Actual memory requirements can be higher because of quantization metadata, runtime buffers, activations, KV cache and other overhead.
+
+### Advantages
+
+- Lower model memory requirements.
+- Can allow larger models to fit on available hardware.
+- Can improve inference throughput in suitable configurations.
+
+### Disadvantages
+
+- May reduce model quality.
+- Requires compatible kernels and hardware for best performance.
+- Different quantization methods have different accuracy and speed trade-offs.
+
+---
+
+## 9. Post-Training Quantization (PTQ)
+
+**Post-Training Quantization** is a method of quantizing a model after its training process is complete.
+
+The model is trained normally and then converted to a lower-precision representation.
+
+### Workflow
+
+```text
+Pretrained Model
+       |
+       v
+Calibration Data (if required)
+       |
+       v
+Quantization
+       |
+       v
+Quantized Model
+       |
+       v
+Inference
+```
+
+### Common approaches
+
+- Weight-only quantization.
+- Weight and activation quantization.
+- Dynamic quantization.
+- Static quantization.
+
+The appropriate approach depends on the model architecture, runtime and hardware.
+
+---
+
+## 10. What is Speculative Decoding?
+
+**Speculative decoding** is an inference technique that uses a smaller draft model to propose multiple tokens, which are then verified by a larger target model.
+
+The objective is to accelerate generation without changing the target model's intended output distribution when the verification algorithm is implemented correctly.
+
+### How it works
+
+1. A smaller draft model proposes several tokens.
+2. The larger target model verifies the proposed tokens.
+3. Accepted tokens are retained.
+4. If a token is rejected, the target model handles the correction and generation continues.
+
+### Architecture
+
+```text
+              User Prompt
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      Draft Model       Target Model
+          |                 |
+          v                 |
+    Propose Tokens          |
+          |                 |
+          +--------+--------+
+                   |
+                   v
+             Verification
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      Accepted           Rejected
+       Tokens             Token
+          |                 |
+          v                 v
+     Continue           Correct and
+     Generation         Continue
+```
+
+### Advantages
+
+- Can reduce generation latency.
+- Can improve throughput in suitable environments.
+- Can preserve the target model's output distribution with correct speculative sampling.
+
+### Limitations
+
+- Draft model proposals must be useful.
+- Verification introduces additional work.
+- Speed improvements depend on acceptance rate and hardware.
+- Not every model or serving setup benefits equally.
+
+---
+
+## 11. What is Batching?
+
+**Batching** means processing multiple requests together instead of processing every request independently.
+
+This can improve GPU utilisation and throughput.
+
+### Without batching
+
+```text
+Request 1 --> Model
+Request 2 --> Model
+Request 3 --> Model
+Request 4 --> Model
+```
+
+### With batching
+
+```text
+Request 1 --+
+Request 2 --+
+Request 3 --+--> Batch --> Model
+Request 4 --+
+```
+
+### Advantages
+
+- Better hardware utilisation.
+- Higher throughput.
+- More efficient request processing.
+
+### Challenges
+
+- Different prompt lengths.
+- Different generation lengths.
+- Memory constraints.
+- Increased waiting time when a batch is not filled efficiently.
+
+---
+
+## 12. Static Batching vs Dynamic Batching vs Continuous Batching
+
+### Static Batching
+
+Requests are grouped into a batch before execution.
+
+The batch generally runs as a fixed unit.
+
+### Dynamic Batching
+
+Requests arriving within a defined waiting window can be grouped together.
+
+This can improve hardware utilisation.
+
+### Continuous Batching
+
+Requests can enter and leave the running batch dynamically as generation progresses.
+
+This is especially useful for LLM serving, where different requests generate different numbers of tokens.
+
+### Comparison
+
+| Feature | Static | Dynamic | Continuous |
+|---|---|---|---|
+| Request grouping | Fixed | Arrival-based | Continuously adjusted |
+| New requests | Usually next batch | During collection window | Can join as capacity permits |
+| Request completion | Batch-oriented | Batch-oriented | Individual |
+| LLM serving suitability | Basic | Good | Often very good |
+
+---
+
+## 13. What is PagedAttention?
+
+**PagedAttention** is a memory-management approach used in LLM serving systems such as vLLM.
+
+It manages KV cache memory using blocks rather than requiring every request to reserve one large continuous memory region.
+
+### Why is it needed?
+
+Consider several users sending prompts of different lengths.
+
+Their KV cache requirements are different and grow as generation continues.
+
+Traditional memory allocation can lead to inefficient reservation and fragmentation.
+
+PagedAttention helps manage KV cache memory more flexibly.
+
+### Basic architecture
+
+```text
+          User Requests
+                |
+                v
+          LLM Scheduler
+                |
+                v
+        Block-Based KV Cache
+                |
+       +--------+--------+
+       |        |        |
+       v        v        v
+     Block 1  Block 2  Block 3
+       |        |        |
+       +--------+--------+
+                |
+                v
+          Token Generation
+```
+
+### Benefits
+
+- More flexible KV cache allocation.
+- Better memory utilisation.
+- Supports efficient continuous batching.
+- Helps serve multiple concurrent requests.
+
+---
+
+## 14. What is vLLM?
+
+**vLLM** is an open-source inference and serving framework designed to run large language models efficiently.
+
+It provides features such as:
+
+- PagedAttention.
+- Continuous batching.
+- Efficient KV cache management.
+- OpenAI-compatible serving interfaces.
+- Distributed inference support for supported configurations.
+
+### Why use vLLM?
+
+A basic model-loading script may work for experimentation, but production applications often require:
+
+- Multiple concurrent users.
+- Request scheduling.
+- Efficient GPU utilisation.
+- API endpoints.
+- Monitoring and scalability.
+
+vLLM helps address these serving requirements.
+
+### Install vLLM
+
+On a compatible Linux environment:
+
+```bash
+pip install vllm
+```
+
+Check the official installation instructions for supported operating systems, CUDA versions, GPU architectures and PyTorch compatibility.
+
+### Start an OpenAI-compatible server
+
+```bash
+vllm serve Qwen/Qwen2.5-0.5B \
+    --host 0.0.0.0 \
+    --port 8000
+```
+
+This example uses a small model for demonstration. Actual model support and hardware requirements depend on the environment.
+
+### Send a request
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8000/v1",
+    api_key="EMPTY"
+)
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen2.5-0.5B",
+    messages=[
+        {
+            "role": "user",
+            "content": "Explain machine learning."
+        }
+    ],
+    max_tokens=100
+)
+
+print(response.choices[0].message.content)
+```
+
+Install the client:
+
+```bash
+pip install openai
+```
+
+The model identifier in the request should match the model name exposed by the server.
+
+---
+
+## 15. What is Ollama?
+
+**Ollama** is a tool that makes it easier to download and run supported language models locally.
+
+It is useful for:
+
+- Local experimentation.
+- Learning LLM inference.
+- Building prototypes.
+- Testing models without implementing a complete serving stack.
+
+### Basic workflow
+
+```text
+Install Ollama
+      |
+      v
+Download Model
+      |
+      v
+Run Model Locally
+      |
+      v
+Send Prompt
+      |
+      v
+Receive Response
+```
+
+### Example commands
+
+Pull a model:
+
+```bash
+ollama pull llama3.2
+```
+
+Run the model:
+
+```bash
+ollama run llama3.2
+```
+
+Ask a question:
+
+```text
+Explain the difference between AI and machine learning.
+```
+
+### Python integration
+
+Install:
+
+```bash
+pip install ollama
+```
+
+Example:
+
+```python
+import ollama
+
+response = ollama.chat(
+    model="llama3.2",
+    messages=[
+        {
+            "role": "user",
+            "content": "What is deep learning?"
+        }
+    ]
+)
+
+print(response["message"]["content"])
+```
+
+The model must be available locally before using it.
+
+---
+
+## 16. vLLM vs Ollama
+
+Both tools can run language models, but their common use cases differ.
+
+| Feature | vLLM | Ollama |
+|---|---|---|
+| Main purpose | High-performance model serving | Simple local model execution |
+| Primary focus | Throughput and serving efficiency | Ease of use |
+| API support | OpenAI-compatible server | Local API |
+| Continuous batching | Yes | Not its primary distinguishing feature |
+| PagedAttention | Yes | Not its primary distinguishing feature |
+| Learning and prototyping | Yes | Excellent |
+| Production serving | Commonly used | Depends on application requirements |
+
+### Which should we choose?
+
+- Use Ollama for simple local experiments and prototypes.
+- Consider vLLM for GPU-based serving and higher-concurrency inference workloads.
+- Benchmark both when performance, hardware compatibility or operational simplicity matters.
+
+---
+
+## 17. What is TensorRT-LLM?
+
+**TensorRT-LLM** is an NVIDIA software library designed to optimise and deploy LLM inference on supported NVIDIA GPU platforms.
+
+It provides optimisation techniques such as:
+
+- Quantization.
+- Attention optimisations.
+- KV cache management.
+- Tensor parallelism.
+- Efficient execution.
+
+### Typical use cases
+
+- Enterprise LLM inference.
+- High-throughput applications.
+- GPU-optimised deployments.
+- Latency-sensitive AI services.
+
+It is particularly relevant when deploying models on compatible NVIDIA infrastructure.
+
+---
+
+## 18. GPU Memory Management in LLM Inference
+
+GPU memory is an important limitation when serving large models.
+
+GPU memory is used by:
+
+1. Model weights.
+2. KV cache.
+3. Activations and temporary buffers.
+4. Runtime and framework overhead.
+5. Other GPU processes.
+
+### Simplified memory structure
+
+```text
+          GPU Memory
+               |
+      +--------+--------+
+      |        |        |
+      v        v        v
+   Weights  KV Cache  Runtime
+      |        |        |
+      +--------+--------+
+               |
+               v
+          Inference
+```
+
+### Important memory optimisation techniques
+
+- Weight quantization.
+- KV cache optimisation.
+- Efficient batching.
+- Memory-aware scheduling.
+- Model parallelism.
+- Reducing unnecessary context length.
+
+### Python: Check GPU memory
+
+```python
+import torch
+
+if torch.cuda.is_available():
+
+    total_memory = torch.cuda.get_device_properties(
+        0
+    ).total_memory
+
+    allocated_memory = torch.cuda.memory_allocated(0)
+
+    reserved_memory = torch.cuda.memory_reserved(0)
+
+    print(
+        "Total GPU Memory:",
+        total_memory / (1024 ** 3),
+        "GB"
+    )
+
+    print(
+        "Allocated Memory:",
+        allocated_memory / (1024 ** 3),
+        "GB"
+    )
+
+    print(
+        "Reserved Memory:",
+        reserved_memory / (1024 ** 3),
+        "GB"
+    )
+
+else:
+    print("CUDA GPU is not available.")
+```
+
+---
+
+## 19. Model Parallelism
+
+When a model is too large to fit on one GPU, its computation or parameters can be distributed across multiple GPUs.
+
+### A. Tensor Parallelism
+
+A layer's operations are split across multiple GPUs.
+
+```text
+             Model Layer
+                 |
+       +---------+---------+
+       |                   |
+       v                   v
+     GPU 1               GPU 2
+       |                   |
+       +---------+---------+
+                 |
+                 v
+              Output
+```
+
+### B. Pipeline Parallelism
+
+Different groups of model layers are placed on different GPUs.
+
+```text
+Input
+  |
+  v
+GPU 1
+Layers 1-8
+  |
+  v
+GPU 2
+Layers 9-16
+  |
+  v
+GPU 3
+Layers 17-24
+  |
+  v
+GPU 4
+Layers 25-32
+  |
+  v
+Output
+```
+
+### C. Data Parallelism
+
+Multiple model replicas process different batches of input data.
+
+```text
+           Input Batches
+                |
+       +--------+--------+
+       |                 |
+       v                 v
+    GPU 1              GPU 2
+  Model Copy          Model Copy
+       |                 |
+       +--------+--------+
+                |
+                v
+             Results
+```
+
+### Comparison
+
+| Technique | Main idea |
+|---|---|
+| Tensor parallelism | Split individual layer computations |
+| Pipeline parallelism | Split model layers across GPUs |
+| Data parallelism | Replicate models and process different batches |
+
+---
+
+## 20. Measuring LLM Inference Performance
+
+A model should not be evaluated only by how quickly it generates one response.
+
+We should measure several performance metrics.
+
+### A. Time to First Token (TTFT)
+
+The time between sending a request and receiving the first generated token.
+
+Lower TTFT generally means the user sees a response sooner.
+
+### B. Time Per Output Token (TPOT)
+
+The average time required to generate each output token after the initial token.
+
+### C. Throughput
+
+The number of tokens or requests processed within a given period.
+
+Common measurements include:
+
+- Output tokens per second.
+- Total tokens per second.
+- Requests per second.
+
+### D. Latency
+
+The time required to complete a request.
+
+### E. Concurrency
+
+The number of requests being processed simultaneously.
+
+### Important metrics
+
+| Metric | What it measures |
+|---|---|
+| TTFT | Time to first generated token |
+| TPOT | Average time per generated token |
+| Latency | Total response time |
+| Throughput | Processing capacity |
+| Tokens/sec | Token generation speed |
+| GPU utilisation | GPU workload utilisation |
+| Memory usage | Resources consumed |
+
+### Example
+
+Suppose a model generates 100 tokens in 5 seconds.
+
+\[
+Throughput=\frac{100}{5}
+\]
+
+\[
+Throughput=20\ tokens/second
+\]
+
+This is a simplified output-generation measurement.
+
+---
+
+## 21. Practical Project: Build an Optimised Local LLM API
+
+### Project objective
+
+Build a local LLM application that accepts questions through an API and generates answers using a locally running model.
+
+### Technology stack
+
+- Python.
+- Ollama.
+- FastAPI.
+- Uvicorn.
+- Requests.
+- Pydantic.
+
+### Project architecture
+
+```text
+             User
+              |
+              v
+         FastAPI App
+              |
+              v
+        Request Validation
+              |
+              v
+        Ollama Local API
+              |
+              v
+          LLM Model
+              |
+              v
+        Generated Response
+              |
+              v
+          API Response
+```
+
+### Step 1: Install dependencies
+
+```bash
+pip install fastapi uvicorn ollama pydantic
+```
+
+Install Ollama separately and download a model:
+
+```bash
+ollama pull llama3.2
+```
+
+### Step 2: Create `main.py`
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import ollama
+
+app = FastAPI(
+    title="Local LLM API",
+    version="1.0"
+)
+
+class Question(BaseModel):
+    prompt: str
+
+@app.get("/")
+def home():
+    return {
+        "message": "Local LLM API is running"
+    }
+
+@app.post("/generate")
+def generate_response(data: Question):
+
+    if not data.prompt.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Prompt cannot be empty"
+        )
+
+    try:
+        response = ollama.chat(
+            model="llama3.2",
+            messages=[
+                {
+                    "role": "user",
+                    "content": data.prompt
+                }
+            ]
+        )
+
+        return {
+            "prompt": data.prompt,
+            "response": response["message"]["content"]
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to communicate with the local LLM service"
+        )
+```
+
+### Step 3: Run the API
+
+```bash
+uvicorn main:app --reload
+```
+
+### Step 4: Open API documentation
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Step 5: Send a request
+
+```json
+{
+    "prompt": "Explain the difference between RAG and fine-tuning."
+}
+```
+
+### Step 6: Example response
+
+```json
+{
+    "prompt": "Explain the difference between RAG and fine-tuning.",
+    "response": "RAG retrieves external information at inference time, while fine-tuning adapts a model's parameters using additional training data."
+}
+```
+
+The actual answer will be generated by the model and may differ.
+
+### Step 7: Performance improvements
+
+After the first version works:
+
+1. Measure response latency.
+2. Record token-generation speed.
+3. Test different model sizes.
+4. Compare quantized and non-quantized models.
+5. Test multiple concurrent requests.
+6. Add request timeouts and structured logging.
+7. Add authentication before exposing the API beyond localhost.
+8. Compare local serving with a vLLM deployment.
+
+**Important:** This is a learning project, not a production-ready public API. Add authentication, rate limiting, monitoring, error handling and appropriate security controls before external deployment.
+
+---
+
+## 22. Common Problems in LLM Inference
+
+| Problem | Possible solution |
+|---|---|
+| Model does not fit in GPU memory | Quantization or model parallelism |
+| Slow first token | Optimise prefill and prompt processing |
+| Slow token generation | KV cache and efficient inference kernels |
+| High memory usage | Reduce context or concurrency; optimise KV cache |
+| Low throughput | Continuous batching |
+| Slow attention computation | FlashAttention where supported |
+| High serving costs | Quantization and hardware optimisation |
+| GPU underutilisation | Improve batching and request scheduling |
+| Long waiting times | Improve scheduling and capacity planning |
+
+---
+
+## 23. Interview Questions and Answers
+
+### Q1. What is LLM inference?
+
+LLM inference is the process of using a trained language model to generate predictions or responses from user inputs without updating its model weights.
+
+### Q2. What is KV caching?
+
+KV caching stores previously computed attention keys and values so that they can be reused during autoregressive token generation.
+
+### Q3. What is FlashAttention?
+
+FlashAttention is a memory-efficient attention algorithm that reduces GPU memory traffic using tiled computation and efficient attention processing.
+
+### Q4. What is quantization?
+
+Quantization represents model weights or activations using lower numerical precision to reduce memory usage and potentially improve inference efficiency.
+
+### Q5. What is speculative decoding?
+
+Speculative decoding uses a smaller draft model to propose tokens that a larger target model verifies, potentially reducing generation latency.
+
+### Q6. What is continuous batching?
+
+Continuous batching dynamically adds and removes requests from a running batch as individual requests progress or finish.
+
+### Q7. What is PagedAttention?
+
+PagedAttention manages KV cache memory using blocks, allowing more flexible allocation and efficient memory utilisation.
+
+### Q8. What is vLLM?
+
+vLLM is an open-source LLM inference and serving framework designed to provide efficient generation and high-throughput model serving.
+
+### Q9. What is Ollama?
+
+Ollama is a tool that simplifies running supported language models locally.
+
+### Q10. What is the difference between vLLM and Ollama?
+
+vLLM focuses on efficient LLM serving and throughput, while Ollama focuses on making local model execution simple.
+
+### Q11. What is TTFT?
+
+Time to First Token is the time between sending a request and receiving the first generated token.
+
+### Q12. What is throughput?
+
+Throughput measures how much work a system processes over time, such as generated tokens per second.
+
+### Q13. What is tensor parallelism?
+
+Tensor parallelism splits the computation of individual model layers across multiple GPUs.
+
+### Q14. What is pipeline parallelism?
+
+Pipeline parallelism distributes different groups of model layers across multiple GPUs.
+
+### Q15. Why does KV cache consume GPU memory?
+
+It stores attention keys and values from previous tokens so they can be reused during generation. Its memory requirement increases with sequence length, batch size and model architecture.
+
+---
+
+## 24. Practical Exercises
+
+### Exercise 1: Conceptual Understanding
+
+Explain these concepts in your own words:
+
+1. LLM inference.
+2. Prefill stage.
+3. Decode stage.
+4. KV cache.
+5. FlashAttention.
+6. Quantization.
+7. Speculative decoding.
+8. Continuous batching.
+9. PagedAttention.
+10. vLLM.
+11. Ollama.
+12. Tensor parallelism.
+13. Pipeline parallelism.
+14. TTFT.
+15. Throughput.
+
+### Exercise 2: KV Cache Calculation
+
+Use the following values:
+
+```text
+Layers = 24
+Batch size = 2
+Sequence length = 2048
+KV heads = 8
+Head dimension = 128
+Precision = FP16
+```
+
+Calculate the approximate KV cache memory requirement.
+
+### Exercise 3: Compare Model Performance
+
+Run two models with different sizes.
+
+Record:
+
+- Model size.
+- Memory usage.
+- First-token latency.
+- Total response time.
+- Output tokens per second.
+
+### Exercise 4: Quantization Experiment
+
+Compare:
+
+- FP16 model.
+- INT8 model.
+- INT4 model.
+
+Observe:
+
+- Memory consumption.
+- Inference speed.
+- Response quality.
+
+Use equivalent prompts and evaluation criteria.
+
+### Exercise 5: Build an API
+
+Create a FastAPI application that:
+
+- Accepts user prompts.
+- Calls a local LLM.
+- Returns generated answers.
+- Handles invalid inputs.
+- Measures request latency.
+
+### Exercise 6: Interview Preparation
+
+Explain why KV caching, batching and quantization are important in production LLM applications.
+
+---
+
+## 25. Suggested GitHub Repository Structure
+
+```text
+llm-inference-optimization/
+│
+├── app/
+│   ├── main.py
+│   ├── model_client.py
+│   └── schemas.py
+│
+├── benchmarks/
+│   ├── latency_test.py
+│   ├── throughput_test.py
+│   └── memory_test.py
+│
+├── notebooks/
+│   ├── 01_llm_inference.ipynb
+│   ├── 02_kv_cache.ipynb
+│   ├── 03_quantization.ipynb
+│   └── 04_model_benchmarking.ipynb
+│
+├── results/
+│   └── benchmark_results.csv
+│
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+---
+
+## 26. Key Takeaways
+
+1. LLM inference is the process of generating responses using a trained model.
+2. Prefill processes the input prompt, while decode generates new tokens.
+3. KV cache avoids repeatedly computing attention information for previous tokens.
+4. FlashAttention reduces memory traffic during attention computation.
+5. Quantization reduces model memory requirements using lower-precision representations.
+6. Speculative decoding uses draft-model proposals to accelerate target-model generation.
+7. Continuous batching improves serving efficiency by dynamically scheduling requests.
+8. PagedAttention provides block-based KV cache management.
+9. vLLM supports efficient LLM serving and high-throughput workloads.
+10. Ollama simplifies local LLM execution.
+11. Tensor and pipeline parallelism help distribute model computation across GPUs.
+12. TTFT, TPOT, latency and throughput are important inference performance metrics.
+
+---
+
+## 27. Day 40 – Next Topic
+
+**Production-Ready Generative AI Applications: FastAPI, Docker, Kubernetes, LLM API Integration, Streaming Responses, Authentication, Rate Limiting, Observability, Logging, Monitoring, CI/CD and Cloud Deployment.**
+
+This topic will cover how to transform an LLM prototype into a scalable, secure and maintainable real-world AI application.
+
+
