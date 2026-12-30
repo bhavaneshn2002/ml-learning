@@ -45567,4 +45567,4 @@ This topic will cover how to make large language models faster, more memory-effi
 
 
 
-
+Day 39 – LLM Inference Optimization and Serving: KV Cache, FlashAttention, Speculative Decoding, Batching, vLLM, Ollama, Quantization and Production Deployment
