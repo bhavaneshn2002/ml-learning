@@ -47061,4 +47061,2005 @@ This topic will cover how to transform an LLM prototype into a scalable, secure 
 
 
 
-Day 40 – Production-Ready Generative AI Applications: FastAPI, Docker, Kubernetes, LLM API Integration, Streaming, Authentication, Monitoring, CI/CD and Cloud Deployment
+Day 40 – Production-Ready Generative AI Applications: FastAPI, Docker, Kubernetes, LLM API Integration, Streaming, Authentication, Monitoring, CI/CD and Cloud Deployment.
+
+
+
+
+# Day 40 – Production-Ready Generative AI Applications: FastAPI, Docker, Kubernetes, LLM API Integration, Streaming, Authentication, Monitoring, CI/CD and Cloud Deployment
+
+## 1. What Is Production Deployment in Generative AI?
+
+Building an LLM application is not just about loading a model and generating responses.
+
+A real-world Generative AI application must be designed to handle actual users, requests, errors, security requirements, performance limitations and infrastructure costs.
+
+**Production deployment** is the process of making an application available for real users in a reliable, secure and scalable environment.
+
+### Example
+
+Suppose we develop an AI-powered customer-support assistant.
+
+During development, we might run everything locally:
+
+```text
+User
+  |
+  v
+Python Script
+  |
+  v
+LLM
+  |
+  v
+Response
+```
+
+But in production, multiple users may access the application simultaneously.
+
+We need additional components:
+
+```text
+             Users
+               |
+               v
+          API Gateway
+               |
+               v
+          FastAPI App
+               |
+        +------+------+
+        |             |
+        v             v
+ Authentication    Rate Limiting
+        |             |
+        +------+------+
+               |
+               v
+          LLM Service
+               |
+        +------+------+
+        |             |
+        v             v
+    Vector DB      LLM Model
+        |             |
+        +------+------+
+               |
+               v
+        Generated Response
+               |
+               v
+          Monitoring
+```
+
+### Main production requirements
+
+1. Reliability.
+2. Scalability.
+3. Security.
+4. Performance.
+5. Monitoring.
+6. Logging.
+7. Cost optimisation.
+8. Error handling.
+9. Continuous deployment.
+
+---
+
+## 2. Understanding the Production AI Architecture
+
+A production-ready AI application generally contains multiple layers.
+
+| Layer | Responsibility |
+|---|---|
+| Frontend | User interface |
+| API Gateway | Routes incoming requests |
+| Backend | Application logic |
+| Authentication | Verifies users |
+| LLM Service | Generates AI responses |
+| Vector Database | Stores and retrieves embeddings |
+| Database | Stores application information |
+| Cache | Reduces repeated computation |
+| Monitoring | Tracks application performance |
+| Cloud Infrastructure | Hosts the application |
+
+### Example architecture
+
+```text
+                  User
+                    |
+                    v
+               Frontend
+                    |
+                    v
+               API Gateway
+                    |
+                    v
+              FastAPI Backend
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+     Authentication       Rate Limiter
+          |                   |
+          +---------+---------+
+                    |
+                    v
+              AI Application
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+      Vector DB           LLM Service
+          |                   |
+          +---------+---------+
+                    |
+                    v
+               PostgreSQL
+                    |
+                    v
+               Monitoring
+```
+
+---
+
+## 3. What Is FastAPI?
+
+**FastAPI** is a modern Python web framework used to build APIs.
+
+It is particularly useful for AI and machine-learning applications because it supports:
+
+- Automatic API documentation.
+- Request validation.
+- Asynchronous endpoints.
+- Python type hints.
+- JSON responses.
+- Integration with ML and LLM libraries.
+
+### Installation
+
+```bash
+pip install fastapi uvicorn
+```
+
+### Basic FastAPI application
+
+Create a file named `main.py`.
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI(
+    title="AI Application API",
+    version="1.0"
+)
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "AI API is running"
+    }
+
+@app.get("/health")
+def health():
+
+    return {
+        "status": "healthy"
+    }
+```
+
+### Run the application
+
+```bash
+uvicorn main:app --reload
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000
+```
+
+Automatic API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Why use FastAPI for AI applications?
+
+We can expose machine-learning models through API endpoints.
+
+For example:
+
+```text
+POST /predict
+POST /generate
+POST /summarize
+POST /chat
+GET  /health
+```
+
+Other applications can communicate with our AI system through these endpoints.
+
+---
+
+## 4. Integrating an LLM with FastAPI
+
+Let's build a simple API that accepts a user prompt and sends it to an LLM.
+
+We will use Ollama as the local LLM service.
+
+### Install dependencies
+
+```bash
+pip install fastapi uvicorn ollama
+```
+
+Install Ollama separately and download a model:
+
+```bash
+ollama pull llama3.2
+```
+
+### Create `main.py`
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import ollama
+
+app = FastAPI(
+    title="Generative AI API"
+)
+
+class PromptRequest(BaseModel):
+    prompt: str
+
+@app.post("/generate")
+def generate_response(request: PromptRequest):
+
+    if not request.prompt.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Prompt cannot be empty"
+        )
+
+    try:
+
+        response = ollama.chat(
+            model="llama3.2",
+            messages=[
+                {
+                    "role": "user",
+                    "content": request.prompt
+                }
+            ]
+        )
+
+        return {
+            "response": response["message"]["content"]
+        }
+
+    except Exception:
+
+        raise HTTPException(
+            status_code=503,
+            detail="LLM service is unavailable"
+        )
+```
+
+### Run
+
+```bash
+uvicorn main:app --reload
+```
+
+### Example request
+
+```json
+{
+    "prompt": "Explain artificial intelligence."
+}
+```
+
+### Example response
+
+```json
+{
+    "response": "Artificial intelligence is a field of computer science..."
+}
+```
+
+The response content will depend on the model.
+
+---
+
+## 5. What Is Asynchronous Programming?
+
+**Asynchronous programming** allows an application to perform other work while waiting for an operation, such as a database query or network request, to complete.
+
+This is useful in AI applications because requests to external LLM APIs can take time.
+
+### Synchronous execution
+
+```text
+Request 1
+   |
+   v
+Wait for LLM
+   |
+   v
+Response 1
+   |
+   v
+Request 2
+   |
+   v
+Wait for LLM
+```
+
+### Asynchronous execution
+
+```text
+Request 1 --------+
+                  |
+Request 2 --------+----> Process available work
+                  |
+Request 3 --------+
+                  |
+                  v
+            Return responses
+```
+
+### Python example
+
+```python
+import asyncio
+
+async def process_request(name):
+
+    print(f"Starting {name}")
+
+    await asyncio.sleep(2)
+
+    print(f"Completed {name}")
+
+async def main():
+
+    await asyncio.gather(
+        process_request("Request 1"),
+        process_request("Request 2"),
+        process_request("Request 3")
+    )
+
+asyncio.run(main())
+```
+
+### Important concepts
+
+| Concept | Meaning |
+|---|---|
+| `async` | Declares an asynchronous function |
+| `await` | Waits for an asynchronous operation |
+| `asyncio` | Python asynchronous programming library |
+| `gather()` | Runs multiple awaitable operations concurrently |
+
+**Important:** Async programming is especially useful for I/O-bound tasks. It does not automatically make CPU-intensive model inference faster. GPU inference needs appropriate model-serving infrastructure.
+
+---
+
+## 6. What Are Streaming Responses?
+
+In a normal API request, the user waits until the entire LLM response has been generated.
+
+In streaming, the application sends response chunks as they become available.
+
+### Without streaming
+
+```text
+User Prompt
+    |
+    v
+LLM Generates Complete Answer
+    |
+    v
+Send Full Response
+```
+
+### With streaming
+
+```text
+User Prompt
+    |
+    v
+LLM Generates Tokens
+    |
+    +----> Token 1
+    |
+    +----> Token 2
+    |
+    +----> Token 3
+    |
+    +----> Token 4
+    |
+    v
+Complete Response
+```
+
+### Advantages
+
+- Faster perceived response time.
+- Better conversational experience.
+- Users can start reading before generation finishes.
+
+### Common streaming technologies
+
+- Server-Sent Events (SSE).
+- WebSockets.
+- HTTP streaming responses.
+
+### FastAPI streaming example
+
+```python
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+import asyncio
+
+app = FastAPI()
+
+async def generate_text():
+
+    words = [
+        "Artificial ",
+        "intelligence ",
+        "is ",
+        "transforming ",
+        "technology."
+    ]
+
+    for word in words:
+
+        yield word
+
+        await asyncio.sleep(0.3)
+
+@app.get("/stream")
+async def stream_response():
+
+    return StreamingResponse(
+        generate_text(),
+        media_type="text/plain"
+    )
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/stream
+```
+
+This example simulates streaming text. A real LLM application would yield chunks from the model's streaming API.
+
+---
+
+## 7. What Is Docker?
+
+**Docker** is a platform used to package applications and their dependencies into containers.
+
+A container provides a consistent environment for running an application.
+
+### Why do we need Docker?
+
+Imagine an AI application works correctly on your laptop but fails on another computer because:
+
+- Python versions are different.
+- Dependencies are missing.
+- Libraries have incompatible versions.
+- Environment variables are not configured.
+
+Docker helps package the application and its runtime dependencies together.
+
+### Without Docker
+
+```text
+Developer Laptop
+    |
+    v
+Application Works
+
+Another Computer
+    |
+    v
+Dependency Problems
+```
+
+### With Docker
+
+```text
+         Docker Image
+              |
+      +-------+-------+
+      |               |
+      v               v
+   Machine A       Machine B
+      |               |
+      v               v
+   Container       Container
+      |               |
+      +-------+-------+
+              |
+              v
+       Consistent Runtime
+```
+
+### Important Docker concepts
+
+| Concept | Meaning |
+|---|---|
+| Dockerfile | Instructions for building an image |
+| Image | Packaged application template |
+| Container | Running instance of an image |
+| Docker Engine | Runs and manages containers |
+| Docker Hub | Registry for sharing images |
+| Volume | Persistent or shared data storage |
+| Network | Allows containers to communicate |
+
+---
+
+## 8. Creating a Dockerfile for an AI API
+
+Let's containerise our FastAPI application.
+
+### Project structure
+
+```text
+ai-api/
+│
+├── main.py
+├── requirements.txt
+├── Dockerfile
+└── .dockerignore
+```
+
+### Step 1: Create `requirements.txt`
+
+```text
+fastapi
+uvicorn[standard]
+ollama
+pydantic
+```
+
+For reproducible deployments, pin tested dependency versions rather than relying on unbounded package versions.
+
+### Step 2: Create `Dockerfile`
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+### Explanation
+
+- `FROM`: Defines the base image.
+- `WORKDIR`: Defines the application directory.
+- `COPY`: Copies files into the image.
+- `RUN`: Executes commands while building the image.
+- `EXPOSE`: Documents the application's intended port.
+- `CMD`: Defines the default startup command.
+
+### Step 3: Build the image
+
+```bash
+docker build -t ai-api .
+```
+
+### Step 4: Run the container
+
+```bash
+docker run -p 8000:8000 ai-api
+```
+
+Open:
+
+```text
+http://localhost:8000/docs
+```
+
+**Important:** The container needs network access to the Ollama service. If Ollama runs on the host computer, configure the correct host address and networking. `localhost` inside a container refers to that container, not automatically to your host.
+
+---
+
+## 9. Docker Compose
+
+**Docker Compose** allows us to define and run multiple related containers using one configuration file.
+
+For an AI application, we may need:
+
+- FastAPI backend.
+- PostgreSQL database.
+- Redis cache.
+- Additional supporting services.
+
+### Architecture
+
+```text
+              Docker Compose
+                    |
+       +------------+------------+
+       |            |            |
+       v            v            v
+    FastAPI      PostgreSQL     Redis
+    Container     Container    Container
+       |            |            |
+       +------------+------------+
+                    |
+                    v
+             AI Application
+```
+
+### Example `compose.yaml`
+
+```yaml
+services:
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://user:password@db:5432/ai_db
+    depends_on:
+      - db
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ai_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+```
+
+### Start services
+
+```bash
+docker compose up --build
+```
+
+### Stop services
+
+```bash
+docker compose down
+```
+
+**Security note:** The example credentials are for local learning only. Use secrets or managed secret storage in real deployments.
+
+---
+
+## 10. What Is Kubernetes?
+
+**Kubernetes (K8s)** is an open-source container orchestration platform.
+
+It manages containerised applications across a group of machines.
+
+Docker helps package and run containers.
+
+Kubernetes helps manage containerised applications at scale.
+
+### Why use Kubernetes?
+
+Production applications may require:
+
+- Multiple application replicas.
+- Automatic restarts.
+- Load balancing.
+- Service discovery.
+- Rolling updates.
+- Resource management.
+- Scaling.
+
+### Basic Kubernetes architecture
+
+```text
+             Kubernetes Cluster
+                     |
+             +-------+-------+
+             |               |
+             v               v
+          Node 1           Node 2
+             |               |
+          Pod 1             Pod 2
+             |               |
+          FastAPI           FastAPI
+             |               |
+             +-------+-------+
+                     |
+                     v
+                AI Service
+```
+
+### Important Kubernetes concepts
+
+| Concept | Meaning |
+|---|---|
+| Cluster | Collection of machines managed by Kubernetes |
+| Node | Machine in the cluster |
+| Pod | Smallest deployable Kubernetes unit |
+| Deployment | Manages application replicas and updates |
+| Service | Provides stable network access to Pods |
+| Ingress | Manages external HTTP/HTTPS routing |
+| ConfigMap | Stores non-sensitive configuration |
+| Secret | Stores sensitive configuration data |
+| HPA | Horizontal Pod Autoscaler |
+
+---
+
+## 11. Deploying a FastAPI Application on Kubernetes
+
+### Step 1: Create a Deployment
+
+Create `deployment.yaml`.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: ai-api
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: ai-api
+
+  template:
+    metadata:
+      labels:
+        app: ai-api
+
+    spec:
+      containers:
+        - name: ai-api
+          image: ai-api:latest
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+```
+
+### Step 2: Create a Service
+
+Create `service.yaml`.
+
+```yaml
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: ai-api-service
+
+spec:
+  selector:
+    app: ai-api
+
+  ports:
+    - port: 80
+      targetPort: 8000
+
+  type: ClusterIP
+```
+
+### Step 3: Apply the configuration
+
+```bash
+kubectl apply -f deployment.yaml
+
+kubectl apply -f service.yaml
+```
+
+### Step 4: Check the deployment
+
+```bash
+kubectl get deployments
+
+kubectl get pods
+
+kubectl get services
+```
+
+**Important:** Kubernetes cannot automatically make a local Docker image available on every cluster node. Build and push the image to a registry accessible by the cluster, or configure the appropriate local development cluster image-loading process.
+
+---
+
+## 12. What Is Authentication?
+
+**Authentication** verifies the identity of a user or application.
+
+Before allowing a user to access an AI API, we should verify that the request comes from an authorised source.
+
+### Example
+
+A customer-support AI application may have different users.
+
+```text
+User Request
+     |
+     v
+Authentication
+     |
+     +------+
+     |      |
+     v      v
+ Valid    Invalid
+     |      |
+     v      v
+ Access   Reject
+```
+
+### Common authentication methods
+
+- API keys.
+- OAuth 2.0.
+- OpenID Connect.
+- JWT-based authentication.
+- Session-based authentication.
+
+### API key example
+
+```python
+from fastapi import FastAPI, Header, HTTPException
+
+app = FastAPI()
+
+API_KEY = "replace-with-a-secure-secret"
+
+@app.get("/secure")
+def secure_endpoint(
+    x_api_key: str = Header(default=None)
+):
+
+    if x_api_key != API_KEY:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key"
+        )
+
+    return {
+        "message": "Access granted"
+    }
+```
+
+This demonstrates the basic concept only.
+
+In production:
+
+- Store keys in a secret manager.
+- Never commit keys to GitHub.
+- Rotate compromised keys.
+- Use HTTPS.
+- Prefer established authentication libraries.
+- Apply user-level permissions where necessary.
+
+---
+
+## 13. What Is Rate Limiting?
+
+**Rate limiting** restricts how many requests a user can make within a particular period.
+
+It protects an AI service from excessive usage and helps control costs.
+
+### Example
+
+Suppose an API permits:
+
+```text
+10 requests per minute per user
+```
+
+If a user sends more requests, additional requests may be rejected temporarily.
+
+### Why is rate limiting important?
+
+- Prevents abuse.
+- Controls API costs.
+- Protects infrastructure.
+- Reduces overload.
+- Supports fair usage.
+
+### Common algorithms
+
+| Algorithm | Explanation |
+|---|---|
+| Fixed Window | Counts requests within fixed time intervals |
+| Sliding Window | Tracks requests over a moving time period |
+| Token Bucket | Allows controlled bursts using a token balance |
+| Leaky Bucket | Processes requests at a controlled rate |
+
+### Conceptual token bucket
+
+```text
+       Token Bucket
+             |
+       +-----+-----+
+       |           |
+       v           v
+    Tokens       Empty
+       |           |
+       v           v
+    Allow       Reject or
+    Request     Delay Request
+```
+
+In a distributed application, use a shared rate-limiting store or gateway so that different API instances enforce consistent limits.
+
+---
+
+## 14. What Is Caching in AI Applications?
+
+**Caching** stores previously computed results so that they can be reused.
+
+It can reduce repeated LLM calls and improve response times.
+
+### Example
+
+A user asks:
+
+```text
+What is Python?
+```
+
+The application generates an answer and stores it in a cache.
+
+If another user asks the same question under equivalent conditions, the cached result may be reused.
+
+### Architecture
+
+```text
+          User Request
+                |
+                v
+           Cache Check
+                |
+          +-----+-----+
+          |           |
+          v           v
+        Found       Not Found
+          |           |
+          v           v
+       Return       Call LLM
+       Result          |
+          |            v
+          |        Save Result
+          |            |
+          +-----+------+
+                |
+                v
+             Response
+```
+
+### Types of caching
+
+- Exact prompt caching.
+- Semantic caching.
+- Embedding caching.
+- Retrieval-result caching.
+- Model prefix caching.
+
+### Redis example
+
+Install:
+
+```bash
+pip install redis
+```
+
+Example:
+
+```python
+import redis
+import json
+
+cache = redis.Redis(
+    host="localhost",
+    port=6379,
+    decode_responses=True
+)
+
+prompt = "Explain machine learning"
+
+cached_result = cache.get(prompt)
+
+if cached_result:
+
+    print("Cache hit")
+
+    result = json.loads(cached_result)
+
+else:
+
+    print("Cache miss")
+
+    result = {
+        "answer": "Machine learning enables systems to learn from data."
+    }
+
+    cache.setex(
+        prompt,
+        300,
+        json.dumps(result)
+    )
+
+print(result)
+```
+
+**Important:** For an LLM application, a cache key should account for relevant model settings, user permissions, system instructions and document versions. Do not reuse sensitive responses across users.
+
+---
+
+## 15. What Is Observability?
+
+**Observability** is the ability to understand the internal state and behaviour of a system using information collected from its operation.
+
+It helps developers identify errors, performance problems and unexpected behaviour.
+
+### Three important pillars
+
+1. Logs.
+2. Metrics.
+3. Traces.
+
+### A. Logging
+
+Logs record events that happen inside an application.
+
+Example:
+
+```text
+2026-12-31 10:30:00 INFO Request received
+
+2026-12-31 10:30:02 INFO LLM response generated
+
+2026-12-31 10:30:03 ERROR Database connection failed
+```
+
+### B. Metrics
+
+Metrics are numerical measurements of application behaviour.
+
+Examples:
+
+- Request count.
+- Error rate.
+- Request latency.
+- CPU usage.
+- GPU usage.
+- Token throughput.
+- LLM API cost.
+
+### C. Distributed Tracing
+
+Tracing follows a request through different services.
+
+Example:
+
+```text
+User Request
+     |
+     v
+API Gateway
+     |
+     v
+FastAPI Backend
+     |
+     v
+Vector Database
+     |
+     v
+LLM Provider
+     |
+     v
+Final Response
+```
+
+Tracing helps identify where a request spends time.
+
+### Comparison
+
+| Component | Purpose |
+|---|---|
+| Logs | Explain what happened |
+| Metrics | Measure system behaviour |
+| Traces | Show how a request moved through services |
+
+---
+
+## 16. Monitoring Tools for AI Applications
+
+Common monitoring tools include:
+
+| Tool | Purpose |
+|---|---|
+| Prometheus | Metrics collection |
+| Grafana | Dashboards and visualisation |
+| OpenTelemetry | Instrumentation and telemetry |
+| ELK Stack | Log management and analysis |
+| Datadog | Infrastructure and application monitoring |
+| Sentry | Error tracking |
+| Langfuse | LLM observability and tracing |
+
+### Important LLM-specific monitoring metrics
+
+- Prompt tokens.
+- Completion tokens.
+- Total token usage.
+- Time to first token.
+- Time per output token.
+- Model latency.
+- Retrieval latency.
+- Failed requests.
+- Cost per request.
+- Hallucination and evaluation indicators.
+
+Avoid logging passwords, API keys, personal information or confidential user prompts without a justified and secure data-handling process.
+
+---
+
+## 17. What Is CI/CD?
+
+**CI/CD** stands for Continuous Integration and Continuous Delivery or Continuous Deployment.
+
+It automates the process of testing, building and releasing software.
+
+### Continuous Integration (CI)
+
+When a developer pushes code:
+
+1. Code is checked.
+2. Tests are executed.
+3. Errors are detected.
+4. Build quality is verified.
+
+### Continuous Delivery (CD)
+
+After successful testing, the application is prepared for deployment.
+
+### Continuous Deployment
+
+Validated changes can automatically be deployed to the target environment.
+
+### CI/CD workflow
+
+```text
+       Developer
+           |
+           v
+       Git Commit
+           |
+           v
+       GitHub Push
+           |
+           v
+       CI Pipeline
+           |
+     +-----+-----+
+     |           |
+     v           v
+   Tests       Linting
+     |           |
+     +-----+-----+
+           |
+           v
+       Build Docker
+           |
+           v
+       Push Image
+           |
+           v
+       Deployment
+           |
+           v
+       Production
+```
+
+---
+
+## 18. GitHub Actions for CI/CD
+
+**GitHub Actions** is a platform for automating software development workflows.
+
+We can use it to test and build our FastAPI application whenever code is pushed to GitHub.
+
+### Project structure
+
+```text
+ai-production-app/
+│
+├── main.py
+├── requirements.txt
+├── Dockerfile
+├── tests/
+│   └── test_main.py
+│
+└── .github/
+    └── workflows/
+        └── ci.yml
+```
+
+### Example workflow
+
+Create:
+
+`.github/workflows/ci.yml`
+
+```yaml
+name: AI Application CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+jobs:
+
+  test:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest httpx
+
+      - name: Run tests
+        run: |
+          pytest
+```
+
+### Benefits
+
+- Automated testing.
+- Early error detection.
+- Consistent builds.
+- Faster development cycles.
+- More reliable releases.
+
+Pin action versions to reviewed releases or immutable commit SHAs in security-sensitive production workflows.
+
+---
+
+## 19. What Is Cloud Deployment?
+
+Cloud deployment means hosting an application on cloud infrastructure so that users can access it remotely.
+
+Common cloud platforms include:
+
+- Amazon Web Services (AWS).
+- Microsoft Azure.
+- Google Cloud Platform (GCP).
+
+### AWS services commonly used for AI applications
+
+| Service | Purpose |
+|---|---|
+| EC2 | Virtual machines |
+| S3 | Object storage |
+| ECR | Container image registry |
+| ECS | Container orchestration |
+| EKS | Managed Kubernetes |
+| Lambda | Serverless functions |
+| RDS | Managed relational databases |
+| CloudWatch | Monitoring and logs |
+| Bedrock | Access to supported foundation models |
+
+### GCP services
+
+| Service | Purpose |
+|---|---|
+| Compute Engine | Virtual machines |
+| Cloud Storage | Object storage |
+| Artifact Registry | Container images |
+| Cloud Run | Managed container execution |
+| GKE | Managed Kubernetes |
+| Cloud SQL | Managed relational databases |
+| Vertex AI | AI and ML platform |
+
+### Azure services
+
+| Service | Purpose |
+|---|---|
+| Azure Virtual Machines | Virtual machines |
+| Azure Blob Storage | Object storage |
+| Azure Container Registry | Container registry |
+| Azure Container Apps | Container deployment |
+| Azure Kubernetes Service | Kubernetes |
+| Azure SQL Database | Managed database |
+| Azure AI Foundry | AI application and model services |
+
+---
+
+## 20. How to Deploy a Generative AI Application on AWS
+
+A simplified deployment architecture:
+
+```text
+              Users
+                |
+                v
+          Internet Gateway
+                |
+                v
+        Application Load Balancer
+                |
+                v
+             ECS / EKS
+                |
+                v
+          FastAPI Backend
+                |
+       +--------+--------+
+       |                 |
+       v                 v
+    Amazon RDS        AI Model API
+       |                 |
+       +--------+--------+
+                |
+                v
+           Application
+                |
+                v
+        CloudWatch Monitoring
+```
+
+### General deployment workflow
+
+1. Develop the FastAPI application.
+2. Create and test a Docker image.
+3. Push the image to Amazon ECR.
+4. Configure ECS or EKS.
+5. Set environment variables and secrets.
+6. Configure networking and permissions.
+7. Deploy the application.
+8. Monitor logs and metrics.
+9. Configure scaling and alerts.
+
+### Important considerations
+
+- Use IAM permissions with least privilege.
+- Keep secrets out of source code.
+- Configure HTTPS.
+- Restrict network access.
+- Monitor cloud costs.
+- Use appropriate GPU infrastructure for self-hosted models.
+
+---
+
+## 21. What Is MLOps and LLMOps?
+
+**MLOps** applies software engineering and operational practices to machine-learning systems.
+
+**LLMOps** applies similar practices specifically to large language model applications.
+
+### MLOps workflow
+
+```text
+Data Collection
+      |
+      v
+Data Processing
+      |
+      v
+Model Training
+      |
+      v
+Model Evaluation
+      |
+      v
+Model Deployment
+      |
+      v
+Monitoring
+      |
+      v
+Model Retraining
+```
+
+### LLMOps workflow
+
+```text
+Prompt / Data Preparation
+          |
+          v
+       LLM Setup
+          |
+          v
+     RAG / Fine-Tuning
+          |
+          v
+      Evaluation
+          |
+          v
+      Deployment
+          |
+          v
+      Monitoring
+          |
+          v
+    Prompt / Model Updates
+```
+
+### MLOps vs LLMOps
+
+| Feature | MLOps | LLMOps |
+|---|---|---|
+| Main focus | ML lifecycle | LLM application lifecycle |
+| Model training | Common | Optional |
+| Prompt management | Less central | Important |
+| Retrieval monitoring | Task-dependent | Important for RAG |
+| Token monitoring | Not usually relevant | Important |
+| Hallucination evaluation | Task-dependent | Important |
+| Model monitoring | Yes | Yes |
+
+---
+
+## 22. Security in Production Generative AI
+
+Security is especially important when AI applications process customer information, company documents or private data.
+
+### Important security risks
+
+**1. Prompt Injection**
+
+An attacker attempts to manipulate the model using malicious instructions.
+
+**2. Data Leakage**
+
+The application accidentally reveals confidential information.
+
+**3. Insecure API Access**
+
+Unauthorised users access the AI service.
+
+**4. Excessive Resource Consumption**
+
+Users send too many requests or extremely large prompts.
+
+**5. Insecure Tool Execution**
+
+An AI agent uses tools or performs actions without adequate permission checks.
+
+### Security best practices
+
+- Validate all inputs.
+- Apply authentication and authorisation.
+- Use rate limits.
+- Protect API credentials.
+- Apply least-privilege permissions.
+- Separate user data.
+- Restrict tool permissions.
+- Validate model outputs before sensitive actions.
+- Monitor suspicious activity.
+- Use HTTPS.
+- Avoid exposing internal system prompts and secrets.
+
+**Important:** Prompt instructions alone are not a security boundary. Enforce access control in application code and backend services.
+
+---
+
+## 23. Practical Project: Production-Style AI Assistant API
+
+### Project objective
+
+Build a basic AI assistant API with:
+
+- FastAPI.
+- LLM integration.
+- Input validation.
+- API authentication.
+- Logging.
+- Error handling.
+- Docker deployment.
+
+### Technology stack
+
+```text
+Python
+FastAPI
+Ollama
+Pydantic
+Docker
+Uvicorn
+Logging
+```
+
+### Project architecture
+
+```text
+             User
+               |
+               v
+          FastAPI API
+               |
+               v
+        Input Validation
+               |
+               v
+         API Authentication
+               |
+               v
+          LLM Service
+               |
+               v
+        Response Generation
+               |
+               v
+         Structured Logging
+               |
+               v
+             Output
+```
+
+### Step 1: Install dependencies
+
+```bash
+pip install fastapi uvicorn ollama pydantic
+```
+
+### Step 2: Create `main.py`
+
+```python
+import logging
+import os
+
+import ollama
+
+from fastapi import (
+    FastAPI,
+    Header,
+    HTTPException
+)
+
+from pydantic import BaseModel, Field
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title="Production Style AI Assistant",
+    version="1.0"
+)
+
+API_KEY = os.getenv("APP_API_KEY")
+
+
+class ChatRequest(BaseModel):
+
+    prompt: str = Field(
+        min_length=1,
+        max_length=4000
+    )
+
+
+@app.get("/health")
+def health_check():
+
+    return {
+        "status": "healthy"
+    }
+
+
+@app.post("/chat")
+def chat(
+    request: ChatRequest,
+    x_api_key: str = Header(default=None)
+):
+
+    if not API_KEY:
+
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication is not configured"
+        )
+
+    if x_api_key != API_KEY:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key"
+        )
+
+    logger.info("Chat request received")
+
+    try:
+
+        response = ollama.chat(
+            model="llama3.2",
+            messages=[
+                {
+                    "role": "user",
+                    "content": request.prompt
+                }
+            ]
+        )
+
+        logger.info("LLM response generated")
+
+        return {
+            "response": response["message"]["content"]
+        }
+
+    except Exception:
+
+        logger.exception("LLM request failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to generate response"
+        )
+```
+
+### Step 3: Configure environment variable
+
+Linux/macOS:
+
+```bash
+export APP_API_KEY="your-secure-key"
+```
+
+PowerShell:
+
+```powershell
+$env:APP_API_KEY="your-secure-key"
+```
+
+### Step 4: Start the application
+
+```bash
+uvicorn main:app --reload
+```
+
+### Step 5: Test the endpoint
+
+Send a POST request to:
+
+```text
+http://127.0.0.1:8000/chat
+```
+
+Header:
+
+```text
+x-api-key: your-secure-key
+```
+
+Request body:
+
+```json
+{
+    "prompt": "Explain what an LLM is."
+}
+```
+
+### Step 6: Add Docker
+
+Create the Dockerfile from Section 8.
+
+Build:
+
+```bash
+docker build -t production-ai-assistant .
+```
+
+Run:
+
+```bash
+docker run \
+  -p 8000:8000 \
+  -e APP_API_KEY="your-secure-key" \
+  production-ai-assistant
+```
+
+Configure Ollama connectivity separately as explained in the Docker section.
+
+### Step 7: Future improvements
+
+1. Add PostgreSQL for conversation storage.
+2. Add Redis for caching and rate limiting.
+3. Add streaming responses.
+4. Add user authentication.
+5. Add RAG using a vector database.
+6. Add OpenTelemetry tracing.
+7. Add automated tests.
+8. Add CI/CD through GitHub Actions.
+9. Deploy to AWS, Azure or GCP.
+
+This project is a foundation for learning production architecture. It still needs stronger authentication, secret management, network controls, request timeouts and operational monitoring before public deployment.
+
+---
+
+## 24. Common Production Deployment Problems
+
+| Problem | Possible solution |
+|---|---|
+| API crashes | Add error handling and health checks |
+| Slow LLM responses | Optimise inference and use streaming |
+| High API costs | Add caching and usage limits |
+| High traffic | Use scaling and load balancing |
+| Container fails | Inspect logs and dependencies |
+| Database unavailable | Configure connection handling and retries |
+| API key leakage | Use a secret manager |
+| Memory exhaustion | Configure resource limits |
+| Unauthorised requests | Add authentication and permissions |
+| Deployment failures | Automate testing and CI/CD |
+
+---
+
+## 25. Important Interview Questions and Answers
+
+### Q1. What is production deployment?
+
+Production deployment is the process of making an application available to real users in a reliable, secure and maintainable environment.
+
+### Q2. Why is FastAPI useful for AI applications?
+
+FastAPI provides request validation, asynchronous endpoints, automatic API documentation and easy integration with Python ML and LLM libraries.
+
+### Q3. What is Docker?
+
+Docker packages an application and its dependencies into containers to provide a consistent runtime environment.
+
+### Q4. What is the difference between Docker and Kubernetes?
+
+Docker is commonly used to build and run containers, while Kubernetes orchestrates containerised applications across a cluster.
+
+### Q5. What is a Docker image?
+
+A Docker image is a packaged template containing an application and the components needed to run it.
+
+### Q6. What is a Docker container?
+
+A container is a running instance of a Docker image.
+
+### Q7. What is Docker Compose?
+
+Docker Compose defines and manages multiple related containers through a configuration file.
+
+### Q8. What is Kubernetes?
+
+Kubernetes is a container orchestration platform that manages deployment, scaling, networking and availability.
+
+### Q9. What is authentication?
+
+Authentication verifies the identity of a user or application.
+
+### Q10. What is rate limiting?
+
+Rate limiting controls how many requests a user can make within a specified time period.
+
+### Q11. What is caching?
+
+Caching stores previously computed results so they can be reused without repeating expensive operations.
+
+### Q12. What is observability?
+
+Observability helps developers understand application behaviour using logs, metrics and traces.
+
+### Q13. What is CI/CD?
+
+CI/CD automates software testing, building and delivery or deployment.
+
+### Q14. What is the difference between MLOps and LLMOps?
+
+MLOps manages the machine-learning lifecycle, while LLMOps focuses on operating LLM applications, including prompts, retrieval, model serving and LLM-specific evaluation.
+
+### Q15. Why is monitoring important in an AI application?
+
+Monitoring helps identify latency, errors, resource consumption, token usage, costs and quality problems.
+
+### Q16. Why do we need API authentication?
+
+Authentication prevents unauthorised users from accessing protected application resources.
+
+### Q17. What is horizontal scaling?
+
+Horizontal scaling increases capacity by adding more application instances or machines.
+
+### Q18. What is vertical scaling?
+
+Vertical scaling increases the resources available to an existing machine, such as CPU, RAM or GPU capacity.
+
+### Q19. What is a health check?
+
+A health check is an endpoint or mechanism used to determine whether an application or service is functioning.
+
+### Q20. What is the role of cloud deployment in AI?
+
+Cloud deployment provides infrastructure, storage, networking and computing resources to host and operate AI applications.
+
+---
+
+## 26. Practical Exercises
+
+### Exercise 1: FastAPI
+
+Create an API with the following endpoints:
+
+```text
+GET  /
+GET  /health
+POST /chat
+POST /summarize
+POST /translate
+```
+
+Add request validation and meaningful error responses.
+
+### Exercise 2: Docker
+
+Create a Dockerfile for your FastAPI application.
+
+Practice:
+
+```bash
+docker build
+docker run
+docker ps
+docker logs
+docker stop
+docker images
+```
+
+### Exercise 3: Docker Compose
+
+Run the following services together:
+
+- FastAPI.
+- PostgreSQL.
+- Redis.
+
+Make sure the API can communicate with the database and cache.
+
+### Exercise 4: Authentication
+
+Implement API-key authentication.
+
+Test:
+
+- Valid API key.
+- Invalid API key.
+- Missing API key.
+
+### Exercise 5: Monitoring
+
+Record:
+
+- Request count.
+- Average latency.
+- Error count.
+- Token usage.
+- Model response time.
+
+### Exercise 6: CI/CD
+
+Create a GitHub Actions workflow that:
+
+1. Installs dependencies.
+2. Runs automated tests.
+3. Checks application code.
+4. Builds a Docker image.
+
+### Exercise 7: Cloud Deployment
+
+Research how to deploy a Dockerised FastAPI application using AWS ECS or Google Cloud Run.
+
+---
+
+## 27. Suggested GitHub Repository Structure
+
+```text
+production-generative-ai/
+│
+├── app/
+│   ├── main.py
+│   ├── config.py
+│   ├── schemas.py
+│   ├── auth.py
+│   ├── llm_service.py
+│   └── logging_config.py
+│
+├── tests/
+│   ├── test_api.py
+│   └── test_auth.py
+│
+├── deployment/
+│   ├── Dockerfile
+│   ├── compose.yaml
+│   ├── deployment.yaml
+│   └── service.yaml
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 28. Key Takeaways
+
+1. Production AI applications require more than an LLM and a prompt.
+2. FastAPI provides an interface for exposing AI functionality through APIs.
+3. Asynchronous programming helps manage I/O-bound operations efficiently.
+4. Streaming improves the user experience by delivering partial responses.
+5. Docker packages applications into portable containers.
+6. Docker Compose manages multiple related services.
+7. Kubernetes orchestrates containers across clusters.
+8. Authentication protects application access.
+9. Rate limiting helps prevent abuse and control costs.
+10. Caching reduces repeated computation.
+11. Observability uses logs, metrics and traces.
+12. CI/CD automates software testing and deployment.
+13. Cloud platforms provide infrastructure for hosting AI services.
+14. MLOps and LLMOps help maintain AI applications throughout their lifecycle.
+15. Security, scalability and monitoring are essential for real-world deployment.
+
+---
+
+## 29. Day 41 – Next Topic
+
+**AI Application Evaluation and Observability: LLM-as-a-Judge, RAGAS, DeepEval, Promptfoo, Hallucination Detection, Faithfulness, Answer Relevance, Context Precision, Context Recall, Red Teaming and Production Quality Monitoring.**
+
+This topic will cover how to systematically evaluate AI applications, measure RAG quality, detect hallucinations, test prompts and monitor LLM behaviour in production.
+
+
