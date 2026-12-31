@@ -49065,9 +49065,6 @@ This topic will cover how to systematically evaluate AI applications, measure RA
 
 29. Day 41 – Next Topic
 
-AI Application Evaluation and Observability: LLM-as-a-Judge, RAGAS, DeepEval, Promptfoo, Hallucination Detection, Faithfulness, Answer Relevance, Context Precision, Context Recall, Red Teaming and Production Quality Monitoring.
-
-This topic will cover how to systematically evaluate AI applications, measure RAG quality, detect hallucinations, test prompts and monitor LLM behaviour in production.
 
 
 
