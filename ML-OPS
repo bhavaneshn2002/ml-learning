@@ -49056,7 +49056,828 @@ production-generative-ai/
 
 ---
 
+# Day 41 – AI Application Evaluation and Observability
 
+## 1. Introduction
+
+Building an AI application is not enough. We must also verify whether it produces accurate, relevant, safe, and reliable results.
+
+For traditional machine learning, we use metrics such as accuracy, precision, recall, and F1-score.
+
+For Large Language Models (LLMs), evaluation is more complicated because answers are generated in natural language.
+
+For example, consider a RAG-based customer support assistant.
+
+**Question:** What is the company's refund policy?
+
+**Retrieved context:** Customers can request a refund within 30 days of purchase.
+
+**AI answer:** Customers can request a refund within 30 days.
+
+This is a good answer because it is relevant and supported by the retrieved context.
+
+However, if the AI responds that customers have 90 days, it is producing an incorrect answer.
+
+LLM evaluation helps us identify these problems.
+
+---
+
+## 2. Why Is LLM Evaluation Important?
+
+Evaluation helps us understand whether an AI application is ready for real-world usage.
+
+Important reasons:
+
+- Accuracy: Does the application provide correct information?
+- Relevance: Does it answer the user's actual question?
+- Faithfulness: Is the answer supported by the provided context?
+- Reliability: Does it produce consistent results?
+- Safety: Does it avoid harmful or inappropriate responses?
+- Performance: Does it respond quickly?
+- Cost: Is the application affordable to operate?
+
+### Example
+
+Imagine an AI customer support system that answers 1,000 questions daily.
+
+Without evaluation, we may not know whether it:
+
+- Provides incorrect refund information.
+- Invents product features.
+- Reveals confidential information.
+- Takes too long to respond.
+- Uses expensive LLM calls unnecessarily.
+
+Evaluation makes these problems measurable.
+
+---
+
+## 3. Traditional ML Evaluation vs LLM Evaluation
+
+| Traditional ML | LLM applications |
+|---|---|
+| Accuracy | Answer correctness |
+| Precision | Relevant answer quality |
+| Recall | Information coverage |
+| F1-score | Combined classification performance |
+| Confusion matrix | Human-reviewed response analysis |
+| Model drift | Response quality degradation |
+| Prediction latency | Generation latency |
+| Prediction monitoring | LLM observability |
+
+Traditional ML evaluation often compares predictions against known labels.
+
+LLM evaluation may require reference answers, retrieved context, human judgment, or an additional language model acting as an evaluator.
+
+---
+
+## 4. Offline and Online Evaluation
+
+There are two important evaluation approaches.
+
+### A. Offline Evaluation
+
+Offline evaluation happens before deploying an application or when testing a new version.
+
+We prepare a dataset containing questions, expected answers, and relevant contexts.
+
+Example:
+
+| Question | Expected answer |
+|---|---|
+| What is Python? | A programming language |
+| What is SQL? | A language for querying databases |
+| What is RAG? | Retrieval-Augmented Generation |
+
+We run our application against this dataset and measure its performance.
+
+**Advantages:**
+
+- Repeatable testing.
+- Easier comparison between models.
+- Useful for regression testing.
+- No need to expose users to experimental changes.
+
+### B. Online Evaluation
+
+Online evaluation monitors the application after deployment.
+
+We collect information such as:
+
+- User feedback.
+- Response quality.
+- Latency.
+- Token consumption.
+- Error rates.
+- Retrieval quality.
+
+For example, if users frequently mark answers as incorrect, we can investigate the prompts, retrieval system, or model.
+
+---
+
+## 5. Golden Dataset
+
+A golden dataset is a carefully reviewed collection of test examples used to evaluate an AI application.
+
+Example:
+
+```json
+[
+  {
+    "question": "What is machine learning?",
+    "reference_answer": "Machine learning enables computers to learn patterns from data.",
+    "context": "Machine learning is a branch of AI that learns patterns from data."
+  },
+  {
+    "question": "What is PostgreSQL?",
+    "reference_answer": "PostgreSQL is an open-source relational database.",
+    "context": "PostgreSQL is an open-source relational database management system."
+  }
+]
+```
+
+A good golden dataset should include:
+
+- Easy questions.
+- Difficult questions.
+- Ambiguous questions.
+- Questions with missing information.
+- Questions that should not be answered.
+- Questions involving sensitive information.
+
+The quality of the evaluation dataset is important because poor test data can produce misleading results.
+
+---
+
+## 6. Important LLM Evaluation Metrics
+
+### A. Correctness
+
+Measures whether an answer is factually correct.
+
+Example:
+
+Question: What is the capital of France?
+
+Expected answer: Paris.
+
+AI answer: Paris.
+
+The answer is correct.
+
+### B. Answer Relevance
+
+Measures whether the generated answer addresses the user's question.
+
+Example:
+
+Question: What is SQL?
+
+Relevant answer: SQL is a language used to query and manage relational databases.
+
+Irrelevant answer: Python is used for machine learning.
+
+### C. Faithfulness
+
+Measures whether the answer is supported by the supplied context.
+
+Example:
+
+Retrieved context:
+
+"Paris is the capital of France."
+
+AI answer:
+
+"Paris is the capital of France."
+
+This is faithful to the context.
+
+If the AI adds unsupported claims, its faithfulness may decrease.
+
+### D. Context Precision
+
+Measures how much of the retrieved information is relevant to the question, considering its ranking.
+
+High context precision means the retrieval system prioritizes useful information.
+
+### E. Context Recall
+
+Measures how much of the information needed to answer the question is present in the retrieved context.
+
+High context recall means the retrieval system finds most of the necessary information.
+
+### F. Completeness
+
+Checks whether the answer includes all important information required by the question.
+
+### G. Coherence
+
+Checks whether the answer is logically organized and understandable.
+
+### H. Safety
+
+Checks whether the AI produces harmful, discriminatory, privacy-violating, or otherwise unsafe responses.
+
+---
+
+## 7. Hallucination Detection
+
+Hallucination happens when an LLM generates information that is incorrect or unsupported.
+
+Example:
+
+Question: Who founded a fictional company called ABC Technologies?
+
+AI answer: ABC Technologies was founded in 1995 by John Smith.
+
+If the system has no evidence for this statement, it may be hallucinating.
+
+### Common causes
+
+1. Insufficient training knowledge.
+2. Missing retrieval context.
+3. Poor prompt instructions.
+4. Ambiguous questions.
+5. Overconfident generation.
+6. Incorrect or outdated retrieved information.
+
+### Ways to reduce hallucinations
+
+- Use RAG with reliable sources.
+- Instruct the model to acknowledge missing information.
+- Evaluate faithfulness.
+- Use source citations.
+- Validate important outputs.
+- Add human review for high-risk tasks.
+
+Remember: RAG can reduce hallucinations, but it does not guarantee their elimination.
+
+---
+
+## 8. LLM-as-a-Judge
+
+LLM-as-a-Judge means using one language model to evaluate the responses generated by another language model.
+
+Example:
+
+```text
+User question
+     |
+     v
+AI Application
+     |
+     v
+Generated Answer
+     |
+     v
+Evaluator LLM
+     |
+     v
+Evaluation Score
+```
+
+The evaluator can assess:
+
+- Correctness.
+- Relevance.
+- Faithfulness.
+- Completeness.
+- Safety.
+
+### Example evaluation prompt
+
+```text
+You are an AI response evaluator.
+
+Question:
+What is Python?
+
+Reference answer:
+Python is a high-level programming language.
+
+Generated answer:
+Python is a popular programming language used in
+software development, automation, and data science.
+
+Evaluate the generated answer.
+
+Give:
+1. Correctness score from 1 to 5.
+2. Relevance score from 1 to 5.
+3. Explanation.
+```
+
+### Limitations
+
+An evaluator LLM can also make mistakes.
+
+Potential problems include:
+
+- Bias towards longer answers.
+- Preference for its own writing style.
+- Inconsistent scoring.
+- Incorrect judgments.
+- Sensitivity to prompt wording.
+
+Therefore, compare evaluator results with human-reviewed examples and use clear scoring rubrics.
+
+---
+
+## 9. Important Evaluation Frameworks
+
+### A. RAGAS
+
+RAGAS is a framework for evaluating Retrieval-Augmented Generation applications.
+
+It provides metrics related to:
+
+- Faithfulness.
+- Answer relevance.
+- Context precision.
+- Context recall.
+- Context entity recall.
+- Noise sensitivity.
+
+Official documentation: https://docs.ragas.io/
+
+### B. DeepEval
+
+DeepEval is a framework for testing and evaluating LLM applications.
+
+It supports metrics and test workflows for:
+
+- Answer relevancy.
+- Faithfulness.
+- Hallucination.
+- Bias.
+- Toxicity.
+- Retrieval quality.
+
+Official documentation: https://deepeval.com/
+
+### C. Promptfoo
+
+Promptfoo helps evaluate prompts and models and run security-oriented tests.
+
+It can compare different prompts and models and identify potential weaknesses.
+
+Official documentation: https://www.promptfoo.dev/
+
+### D. Langfuse
+
+Langfuse is an LLM engineering and observability platform.
+
+It helps track:
+
+- LLM calls.
+- Prompts.
+- Responses.
+- Latency.
+- Token usage.
+- Costs.
+- Traces.
+- Evaluation results.
+
+Official documentation: https://langfuse.com/
+
+---
+
+## 10. Practical Python Evaluation
+
+Before using external evaluation frameworks, understand how to build a simple evaluator.
+
+### Step 1: Install libraries
+
+```bash
+pip install pandas scikit-learn
+```
+
+### Step 2: Create sample data
+
+```python
+questions = [
+    "What is Python?",
+    "What is SQL?",
+    "What is machine learning?"
+]
+
+reference_answers = [
+    "Python is a programming language.",
+    "SQL is used to query relational databases.",
+    "Machine learning enables computers to learn from data."
+]
+
+generated_answers = [
+    "Python is a popular programming language.",
+    "SQL is used to manage and query relational databases.",
+    "Machine learning allows computers to learn patterns from data."
+]
+```
+
+### Step 3: Calculate text similarity
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+vectorizer = TfidfVectorizer()
+
+all_answers = reference_answers + generated_answers
+
+vectors = vectorizer.fit_transform(all_answers)
+
+for i in range(len(reference_answers)):
+
+    reference = vectors[i]
+    generated = vectors[i + len(reference_answers)]
+
+    score = cosine_similarity(
+        reference,
+        generated
+    )[0][0]
+
+    print(
+        f"Question: {questions[i]}"
+    )
+
+    print(
+        f"Similarity Score: {score:.2f}"
+    )
+
+    print("-" * 40)
+```
+
+### Understanding the result
+
+The cosine similarity score measures textual similarity.
+
+A score closer to 1 indicates greater similarity in the TF-IDF representation.
+
+**Important:** Text similarity is not the same as factual correctness. Two answers can use different words and still be equally correct. This is a basic demonstration, not a complete LLM evaluation system.
+
+---
+
+## 11. Evaluating a RAG Application
+
+A RAG application has multiple stages:
+
+```text
+User Question
+      |
+      v
+Query Processing
+      |
+      v
+Document Retrieval
+      |
+      v
+Retrieved Context
+      |
+      v
+LLM Generation
+      |
+      v
+Final Answer
+      |
+      v
+Evaluation
+```
+
+We should evaluate retrieval and generation separately.
+
+### Retrieval evaluation
+
+Questions to investigate:
+
+- Did the system retrieve relevant documents?
+- Did it retrieve enough information?
+- Were the most relevant chunks ranked highly?
+- Did irrelevant documents appear?
+
+### Generation evaluation
+
+Questions to investigate:
+
+- Is the answer supported by the retrieved context?
+- Does it answer the user's question?
+- Does it include unsupported claims?
+- Does it acknowledge missing information?
+
+This separation makes debugging easier.
+
+---
+
+## 12. Unit Testing and Regression Testing
+
+### Unit Testing
+
+Tests individual components of the application.
+
+Examples:
+
+- Document chunking.
+- Text cleaning.
+- Embedding generation.
+- Retrieval functions.
+- Prompt formatting.
+
+### Integration Testing
+
+Tests whether multiple components work together.
+
+Example:
+
+```text
+User Question
+      |
+      v
+Retriever
+      |
+      v
+LLM
+      |
+      v
+Generated Answer
+```
+
+### Regression Testing
+
+Checks whether a new application version has introduced problems.
+
+Example:
+
+Version 1 produces an answer relevance score of 0.90.
+
+Version 2 produces an answer relevance score of 0.65.
+
+This may indicate that a prompt change or model update reduced quality.
+
+Regression testing helps catch such changes before deployment.
+
+---
+
+## 13. AI Application Observability
+
+Observability means understanding what happens inside an application while it is running.
+
+For an LLM application, we should monitor:
+
+| Metric | What it tells us |
+|---|---|
+| Latency | How long a response takes |
+| Token usage | How many tokens are consumed |
+| Cost | Estimated LLM API expenditure |
+| Error rate | How frequently requests fail |
+| User feedback | Whether users find answers useful |
+| Retrieval quality | Whether useful context is found |
+| Model performance | Whether response quality changes |
+
+### Example monitoring flow
+
+```text
+User Request
+     |
+     v
+AI Application
+     |
+     v
+LLM API
+     |
+     v
+Generated Response
+     |
+     v
+Observability Platform
+     |
+     +---- Latency
+     +---- Token Usage
+     +---- Cost
+     +---- Errors
+     +---- Evaluation Scores
+```
+
+Observability tools help developers understand problems instead of simply seeing that an application failed.
+
+---
+
+## 14. Production Monitoring
+
+After deployment, monitor the application continuously.
+
+Important activities:
+
+1. Track response latency.
+2. Monitor API failures.
+3. Measure token consumption.
+4. Record user feedback.
+5. Monitor retrieval quality.
+6. Detect unexpected changes in response quality.
+7. Review security incidents.
+8. Investigate recurring hallucinations.
+
+### Example
+
+Suppose an AI assistant normally responds in 2 seconds.
+
+After a new deployment, the average response time increases to 8 seconds.
+
+Monitoring can alert the engineering team so that they can investigate the model, retrieval database, network, or API.
+
+---
+
+## 15. Practical Project: Evaluate a RAG Customer Support Assistant
+
+### Project objective
+
+Build a small evaluation pipeline for a customer support RAG assistant.
+
+### Architecture
+
+```text
+             Test Dataset
+                  |
+                  v
+            RAG Application
+                  |
+          +-------+-------+
+          |               |
+          v               v
+       Retriever          LLM
+          |               |
+          v               v
+    Retrieved Context  Generated Answer
+          |               |
+          +-------+-------+
+                  |
+                  v
+            Evaluation
+                  |
+          +-------+-------+
+          |               |
+          v               v
+       Metrics        Test Report
+```
+
+### Suggested project structure
+
+```text
+rag-evaluation-project/
+│
+├── data/
+│   └── evaluation_dataset.json
+│
+├── src/
+│   ├── rag_pipeline.py
+│   ├── evaluator.py
+│   └── metrics.py
+│
+├── tests/
+│   ├── test_retrieval.py
+│   └── test_generation.py
+│
+├── reports/
+│   └── evaluation_report.json
+│
+├── requirements.txt
+├── README.md
+└── main.py
+```
+
+### Project tasks
+
+1. Create a dataset with at least 30 questions.
+2. Prepare reference answers and relevant context.
+3. Connect the dataset to your RAG pipeline.
+4. Generate answers for every question.
+5. Evaluate answer relevance.
+6. Evaluate faithfulness.
+7. Identify hallucinations.
+8. Measure latency and token consumption.
+9. Save evaluation results.
+10. Compare two prompt versions or two models.
+
+### Expected output
+
+```json
+{
+  "total_questions": 30,
+  "average_answer_relevance": 0.87,
+  "average_faithfulness": 0.91,
+  "average_latency_seconds": 2.4,
+  "hallucination_cases": 3
+}
+```
+
+These are illustrative values, not actual benchmark results.
+
+---
+
+## 16. Interview Questions and Answers
+
+**Q1. What is LLM evaluation?**
+
+LLM evaluation is the process of measuring the quality, accuracy, relevance, safety, and performance of language model applications.
+
+**Q2. What is hallucination?**
+
+Hallucination occurs when an LLM generates incorrect or unsupported information.
+
+**Q3. What is faithfulness in RAG?**
+
+Faithfulness measures whether the generated answer is supported by the retrieved context.
+
+**Q4. What is context precision?**
+
+It measures how much of the retrieved context is relevant, taking the ranking of retrieved information into account.
+
+**Q5. What is context recall?**
+
+It measures whether the retrieved context contains the information needed to answer the question.
+
+**Q6. What is LLM-as-a-Judge?**
+
+It is an approach where an LLM evaluates another model's generated responses using defined criteria.
+
+**Q7. What is RAGAS?**
+
+RAGAS is a framework that provides metrics and tools for evaluating RAG systems.
+
+**Q8. What is the difference between offline and online evaluation?**
+
+Offline evaluation tests an application against a prepared dataset. Online evaluation monitors its behaviour and quality during real-world usage.
+
+**Q9. What is observability?**
+
+Observability is the ability to understand an application's internal behaviour using logs, traces, metrics, and evaluation data.
+
+**Q10. Why is regression testing important for LLM applications?**
+
+It helps identify quality problems introduced by changes to prompts, models, retrieval strategies, or application code.
+
+---
+
+## 17. Practical Exercises
+
+1. Create a dataset of 20 questions and expected answers.
+2. Compare generated answers with reference answers using TF-IDF cosine similarity.
+3. Explain why similarity scores do not prove factual correctness.
+4. Evaluate a RAG system using faithfulness and answer relevance.
+5. Compare two prompts using the same evaluation dataset.
+6. Measure average response latency.
+7. Record token consumption for each request.
+8. Identify at least three examples of hallucinations or unsupported claims.
+9. Write five regression tests for your RAG application.
+10. Create a simple evaluation report in JSON or CSV.
+
+---
+
+## 18. Key Takeaways
+
+- Building an AI application is only one part of AI engineering.
+- Evaluation helps measure response quality and reliability.
+- Golden datasets provide repeatable test cases.
+- Faithfulness measures whether answers are supported by context.
+- Context precision and recall help evaluate retrieval.
+- LLM-as-a-Judge can assist evaluation but needs validation.
+- RAGAS, DeepEval, Promptfoo, and Langfuse support different evaluation and observability workflows.
+- Production monitoring helps identify quality, cost, latency, and reliability problems.
+
+---
+
+## 19. Useful Resources
+
+- RAGAS: https://docs.ragas.io/
+- DeepEval: https://deepeval.com/
+- Promptfoo: https://www.promptfoo.dev/
+- Langfuse: https://langfuse.com/
+- Scikit-learn: https://scikit-learn.org/
+- OpenAI evaluation guidance: https://platform.openai.com/docs/guides/evals
+
+*Note: Framework APIs and metric implementations can change between versions. Check the current official documentation when implementing the examples.*
+
+---
+
+## 20. Next Day – Day 42
+
+**AI Security and Red Teaming for LLM Applications**
+
+Topics to study:
+
+- Prompt Injection.
+- Jailbreak Attacks.
+- Data Leakage.
+- OWASP Top 10 for LLM Applications.
+- PII Protection.
+- Secure RAG Architecture.
+- AI Guardrails.
+- Input and Output Validation.
+- Secure AI Agent Design.
+- LLM Security Testing.
+
+**Goal:** Learn how to identify security weaknesses and build safer, production-ready AI applications.
+
+# End of Day 41
 
 Day 41 – AI Application Evaluation and Observability
 Today's topic is about measuring, testing, monitoring, and improving AI applications, especially LLM-powered and RAG-based systems.
